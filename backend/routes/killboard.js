@@ -107,7 +107,7 @@ router.get('/my-deaths', requireAuth, async (req, res) => {
 
     // Search for player ID by name
     const searchRes = await fetch(`${ALBION_API}/search?q=${encodeURIComponent(charName)}`);
-    if (!searchRes.ok) throw new Error(`Albion API ${searchRes.status} al buscar jugador`);
+    if (!searchRes.ok) throw new Error(`Albion API ${searchRes.status} al buscar jugador (la API de Albion puede estar caída)`);
     const searchData = await searchRes.json();
     const matches = (searchData.players || []).filter(p => p.Name.toLowerCase() === charName.toLowerCase());
     if (!matches.length) return res.json({ deaths: [], playerNotFound: true, character: charName });
@@ -117,7 +117,8 @@ router.get('/my-deaths', requireAuth, async (req, res) => {
     );
 
     const deathsRes = await fetch(`${ALBION_API}/players/${player.Id}/deaths?limit=20&offset=0`);
-    const deaths = deathsRes.ok ? await deathsRes.json() : [];
+    if (!deathsRes.ok) throw new Error(`Albion API ${deathsRes.status} al obtener muertes (la API de Albion puede estar caída)`);
+    const deaths = await deathsRes.json();
 
     myDeathsCache[charName] = { data: Array.isArray(deaths) ? deaths : [], ts: Date.now() };
     res.json({ deaths: myDeathsCache[charName].data, character: charName });
