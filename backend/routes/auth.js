@@ -63,10 +63,13 @@ async function fetchAlbionPlayerDetails(characterName) {
 
 // Cuentas importadas desde el gremio de Albion que aún no tienen contraseña
 const UNCLAIMED = '!unclaimed';
-const likeExact = s => s.trim().replace(/[\\%_]/g, '\\$&');
+// Los nombres de personaje de Albion no llevan espacios
+const cleanName = s => String(s || '').replace(/\s+/g, '');
+const likeExact = s => cleanName(s).replace(/[\\%_]/g, '\\$&');
 
 router.post('/register', async (req, res) => {
-  const { username, password } = req.body;
+  const { password } = req.body;
+  const username = cleanName(req.body.username);
   if (!username || !password) return res.status(400).json({ error: 'Faltan campos' });
   if (password.length < 6) return res.status(400).json({ error: 'Mínimo 6 caracteres' });
   try {

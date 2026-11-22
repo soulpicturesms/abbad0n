@@ -7,6 +7,9 @@ const UNCLAIMED = '!unclaimed';
 // Si la API devuelve muchos menos miembros de lo normal, probablemente falló: pedir confirmación extra
 const MAX_SAFE_REMOVAL_RATIO = 0.3;
 
+// Los nombres de Albion no llevan espacios: ignora espacios y mayúsculas al comparar
+const normName = s => String(s || '').replace(/\s+/g, '').toLowerCase();
+
 async function fetchGuildMembers() {
   const res = await fetch(`${ALBION_API}/guilds/${GUILD_ID}/members`, { signal: AbortSignal.timeout(40000) });
   if (!res.ok) throw new Error(`La API de Albion respondió ${res.status}`);
@@ -20,19 +23,21 @@ async function fetchGuildMembers() {
 async function computeGuildSync() {
   const members = await fetchGuildMembers();
   const { data: users, error } = await supabase.from('users')
-    .select('id,username,role,password,coins,pvp_fame,albion_avatar,albion_ring');
+    .select('id,username,albion_character,role,password,coins,pvp_fame,albion_avatar,albion_ring');
   if (error) throw new Error(error.message);
 
-  const byName = new Map(members.map(p => [p.Name.toLowerCase(), p]));
-  const userNames = new Set(users.map(u => u.username.toLowerCase()));
+  const byName = new Map(members.map(p => [normName(p.Name), p]));
+  // Un usuario coincide con un personaje por su nombre de usuario o por su albion_character
+  const memberOf = u => byName.get(normName(u.username)) || (u.albion_character && byName.get(normName(u.albion_character)));
+  const matched = new Set(users.map(memberOf).filter(Boolean));
 
-  const toAdd = members.filter(p => !userNames.has(p.Name.toLowerCase()));
+  const toAdd = members.filter(p => !matched.has(p));
   // Solo se dan de baja miembros normales; admins, oficiales y pendientes nunca se borran.
   // Los pendientes tampoco se aprueban solos: siempre los aprueba un admin.
-  const toRemove = users.filter(u => u.role === 'member' && !byName.has(u.username.toLowerCase()));
+  const toRemove = users.filter(u => u.role === 'member' && !memberOf(u));
   const toUpdate = [];
   for (const u of users) {
-    const p = byName.get(u.username.toLowerCase());
+    const p = memberOf(u);
     if (!p) continue;
     const next = {
       pvp_fame: p.KillFame || 0, albion_character: p.Name,
@@ -74,7 +79,15 @@ async function applyGuildSync({ force = false } = {}) {
   }
 
   if (s.toRemove.length) {
-    const { error } = await supabase.from('users').delete().in('id', s.toRemove.map(u => u.id));
+    const ids = s.toRemove.map(u => u.id);
+    // Referencias sin ON DELETE: se conserva el historial pero sin el usuario borrado
+    for (const [table, col] of [['reequip_requests', 'admin_id'], ['bet_events', 'created_by']]) {
+      const { error } = await supabase.from(table).update({ [col]: null }).in(col, ids);
+      if (error) throw new Error(`Error al desvincular ${table}: ${error.message}`);
+    }
+    const { error: betErr } = await supabase.from('bet_entries').delete().in('user_id', ids);
+    if (betErr) throw new Error(`Error al limpiar apuestas: ${betErr.message}`);
+    const { error } = await supabase.from('users').delete().in('id', ids);
     if (error) throw new Error(`Error al dar de baja: ${error.message}`);
   }
   if (s.toAdd.length) {
