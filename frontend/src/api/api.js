@@ -100,7 +100,7 @@ export const api = {
   getBattle:   (id) => req(`/api/killboard/battles/${id}`),
 
   // Killboard - personal
-  getMyDeaths: () => req('/api/killboard/my-deaths', { headers: headers() }),
+  getMyDeaths: (refresh = false) => req(`/api/killboard/my-deaths${refresh ? '?refresh=1' : ''}`, { headers: headers() }),
 
   // Reequip - death-based flow
   getDeathPrices: (items) => req(`/api/reequip/prices?items=${encodeURIComponent(items)}`, { headers: headers() }),

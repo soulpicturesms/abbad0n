@@ -103,7 +103,9 @@ router.get('/my-deaths', requireAuth, async (req, res) => {
     const { data: dbUser } = await supabase.from('users').select('albion_character').eq('id', req.user.id).maybeSingle();
     const charName = dbUser?.albion_character || req.user.username;
     const cached = myDeathsCache[charName];
-    if (cached && Date.now() - cached.ts < CACHE_TTL_MY) {
+    // ?refresh=1 (botón Actualizar) salta la caché; mínimo 10s entre consultas para no saturar Albion
+    const ttl = req.query.refresh ? 10 * 1000 : CACHE_TTL_MY;
+    if (cached && Date.now() - cached.ts < ttl) {
       return res.json({ deaths: cached.data, character: charName });
     }
 

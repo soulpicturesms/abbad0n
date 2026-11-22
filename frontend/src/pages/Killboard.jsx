@@ -446,6 +446,16 @@ export default function Killboard() {
   const [myDeathsError, setMyDeathsError]   = useState(null);
   const [myCharacter, setMyCharacter]     = useState(null);
   const [submittedEvents, setSubmittedEvents] = useState(new Set());
+  const [myDeathsUpdated, setMyDeathsUpdated] = useState(null);
+  const [countdown, setCountdown]             = useState(0);
+
+  // Cuenta regresiva de 60s mientras Albion responde (su API puede tardar hasta un minuto)
+  useEffect(() => {
+    if (!myDeathsLoading) { setCountdown(0); return; }
+    setCountdown(60);
+    const t = setInterval(() => setCountdown(c => Math.max(0, c - 1)), 1000);
+    return () => clearInterval(t);
+  }, [myDeathsLoading]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -462,13 +472,13 @@ export default function Killboard() {
     }
   }, []);
 
-  const loadMyDeaths = useCallback(async () => {
+  const loadMyDeaths = useCallback(async (refresh = false) => {
     if (!user) return;
     setMyDeathsLoading(true);
     setMyDeathsError(null);
     try {
       const [deathsRes, requestsRes] = await Promise.all([
-        api.getMyDeaths(),
+        api.getMyDeaths(refresh),
         api.getMyDeathRequests(),
       ]);
       if (deathsRes.playerNotFound) { setMyDeathsError(`No se encontró el personaje "${deathsRes.character || ''}" en Albion Online. Avisale a un admin para verificar que tu usuario coincida con tu nombre de personaje.`); return; }
@@ -476,6 +486,7 @@ export default function Killboard() {
       setMyCharacter(deathsRes.character);
       const submitted = new Set((requestsRes || []).map(r => r.event_id));
       setSubmittedEvents(submitted);
+      setMyDeathsUpdated(new Date());
     } catch (e) {
       setMyDeathsError(e.message);
     } finally {
@@ -583,16 +594,48 @@ export default function Killboard() {
       {/* Mis Muertes */}
       {tab === 'mine' && (
         <div>
-          {myCharacter && (
-            <div style={{ marginBottom: 16, fontSize: '0.82rem', color: '#6a6a8a' }}>
-              Mostrando muertes de <strong style={{ color: '#00d4ff' }}>{myCharacter}</strong>
-              <button onClick={loadMyDeaths} style={{ marginLeft: 10, background: 'none', border: 'none', color: '#6a6a8a', cursor: 'pointer', fontFamily: 'Rajdhani', fontWeight: 600 }}>↻</button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 16, fontSize: '0.82rem', color: '#6a6a8a' }}>
+            <button onClick={() => loadMyDeaths(true)} disabled={myDeathsLoading} style={{
+              padding: '8px 18px', borderRadius: 6, fontFamily: 'Rajdhani', fontWeight: 700, fontSize: '0.9rem', letterSpacing: '0.05em',
+              cursor: myDeathsLoading ? 'default' : 'pointer', border: '1px solid #00d4ff55',
+              background: myDeathsLoading ? 'transparent' : 'rgba(0, 212, 255,0.12)', color: myDeathsLoading ? '#4a4a6a' : '#00d4ff',
+            }}>
+              {myDeathsLoading ? `⏳ Buscando... ${countdown}s` : '↻ Actualizar mis muertes'}
+            </button>
+            {!myDeathsLoading && myDeathsUpdated && !myDeathsError && (
+              <span style={{ color: '#00cc66' }}>
+                ✓ Actualizado a las {myDeathsUpdated.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                {' · '}{myDeaths.length} muerte{myDeaths.length !== 1 ? 's' : ''} encontrada{myDeaths.length !== 1 ? 's' : ''}
+              </span>
+            )}
+            {myCharacter && <span>Personaje: <strong style={{ color: '#00d4ff' }}>{myCharacter}</strong></span>}
+          </div>
+          {myDeathsLoading && (
+            <div style={{ marginBottom: 16 }}>
+              <div style={{ height: 6, borderRadius: 3, background: '#1a1a28', overflow: 'hidden' }}>
+                <div style={{ height: '100%', width: `${((60 - countdown) / 60) * 100}%`, background: 'linear-gradient(90deg, #00d4ff, #0078ff)', transition: 'width 1s linear' }} />
+              </div>
+              <div style={{ marginTop: 8, fontSize: '0.8rem', color: '#6a6a8a' }}>
+                {countdown > 0
+                  ? `Consultando la API de Albion... puede tardar hasta 60 segundos. Quedan ${countdown}s.`
+                  : 'Albion está tardando más de lo normal, seguimos esperando...'}
+              </div>
             </div>
           )}
-          {myDeathsLoading && <div className="loading"><div className="spinner" /> Cargando muertes...</div>}
-          {myDeathsError && <div className="alert alert-error">{myDeathsError}</div>}
+          {myDeathsError && (
+            <div className="alert alert-error" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <span>{myDeathsError}</span>
+              <button onClick={() => loadMyDeaths(true)} style={{ background: 'none', border: 'none', color: '#ff8899', cursor: 'pointer', fontFamily: 'Rajdhani', fontWeight: 600 }}>Reintentar</button>
+            </div>
+          )}
           {!myDeathsLoading && !myDeathsError && myDeaths.length === 0 && (
-            <div className="empty"><div className="empty-icon">💀</div><p>No hay muertes recientes</p></div>
+            <div className="empty">
+              <div className="empty-icon">💀</div>
+              <p>No hay muertes recientes</p>
+              <p style={{ fontSize: '0.78rem', color: '#4a4a6a', marginTop: 6 }}>
+                Albion puede tardar unos minutos en publicar una muerte nueva. Si moriste hace poco, esperá y tocá "Actualizar mis muertes".
+              </p>
+            </div>
           )}
           {!myDeathsLoading && !myDeathsError && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
