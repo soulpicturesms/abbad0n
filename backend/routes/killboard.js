@@ -22,7 +22,7 @@ async function getMembers() {
   if (cache.members.data && Date.now() - cache.members.ts < CACHE_TTL_MEMBERS) {
     return cache.members.data;
   }
-  const res = await fetch(`${ALBION_API}/guilds/${GUILD_ID}/members`);
+  const res = await fetch(`${ALBION_API}/guilds/${GUILD_ID}/members`, { signal: AbortSignal.timeout(25000) });
   if (!res.ok) throw new Error(`Albion API ${res.status} al obtener miembros`);
   const data = await res.json();
   cache.members = { data, ts: Date.now() };
@@ -95,6 +95,8 @@ router.get('/deaths', async (req, res) => {
 // Per-character death cache: { [character]: { data, ts } }
 const myDeathsCache = {};
 const CACHE_TTL_MY = 2 * 60 * 1000;
+// Character name (lowercase) → { Id, Name }; IDs never change
+const playerIdCache = {};
 
 router.get('/my-deaths', requireAuth, async (req, res) => {
   try {
@@ -105,25 +107,38 @@ router.get('/my-deaths', requireAuth, async (req, res) => {
       return res.json({ deaths: cached.data, character: charName });
     }
 
-    // Search for player ID by name
-    const searchRes = await fetch(`${ALBION_API}/search?q=${encodeURIComponent(charName)}`);
-    if (!searchRes.ok) throw new Error(`Albion API ${searchRes.status} al buscar jugador (la API de Albion puede estar caída)`);
-    const searchData = await searchRes.json();
-    const matches = (searchData.players || []).filter(p => p.Name.toLowerCase() === charName.toLowerCase());
-    if (!matches.length) return res.json({ deaths: [], playerNotFound: true, character: charName });
-    // When multiple characters share a name, pick the one with most total fame (the active player)
-    const player = matches.reduce((best, p) =>
-      ((p.KillFame || 0) + (p.DeathFame || 0)) > ((best.KillFame || 0) + (best.DeathFame || 0)) ? p : best
-    );
+    // Player ID: first from the guild roster (cached, fast); /search is often very slow (~60s)
+    let player = playerIdCache[charName.toLowerCase()];
+    if (!player) {
+      try {
+        const members = await getMembers();
+        player = members.find(m => m.Name.toLowerCase() === charName.toLowerCase());
+      } catch { /* fall back to search */ }
+    }
+    if (!player) {
+      const searchRes = await fetch(`${ALBION_API}/search?q=${encodeURIComponent(charName)}`, { signal: AbortSignal.timeout(25000) });
+      if (!searchRes.ok) throw new Error(`Albion API ${searchRes.status} al buscar jugador (la API de Albion puede estar caída)`);
+      const searchData = await searchRes.json();
+      const matches = (searchData.players || []).filter(p => p.Name.toLowerCase() === charName.toLowerCase());
+      if (!matches.length) return res.json({ deaths: [], playerNotFound: true, character: charName });
+      // When multiple characters share a name, pick the one with most total fame (the active player)
+      player = matches.reduce((best, p) =>
+        ((p.KillFame || 0) + (p.DeathFame || 0)) > ((best.KillFame || 0) + (best.DeathFame || 0)) ? p : best
+      );
+    }
+    playerIdCache[charName.toLowerCase()] = { Id: player.Id, Name: player.Name };
 
-    const deathsRes = await fetch(`${ALBION_API}/players/${player.Id}/deaths?limit=20&offset=0`);
+    const deathsRes = await fetch(`${ALBION_API}/players/${player.Id}/deaths?limit=20&offset=0`, { signal: AbortSignal.timeout(50000) });
     if (!deathsRes.ok) throw new Error(`Albion API ${deathsRes.status} al obtener muertes (la API de Albion puede estar caída)`);
     const deaths = await deathsRes.json();
 
     myDeathsCache[charName] = { data: Array.isArray(deaths) ? deaths : [], ts: Date.now() };
     res.json({ deaths: myDeathsCache[charName].data, character: charName });
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    const msg = e.name === 'TimeoutError'
+      ? 'La API de Albion está muy lenta en este momento. Esperá unos segundos y volvé a intentar.'
+      : e.message;
+    res.status(500).json({ error: msg });
   }
 });
 
