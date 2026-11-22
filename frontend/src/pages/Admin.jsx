@@ -27,6 +27,7 @@ export default function Admin() {
   const [tab, setTab] = useState('overview');
   const [stats, setStats] = useState(null);
   const [members, setMembers] = useState([]);
+  const [memberSearch, setMemberSearch] = useState('');
   const [news, setNews] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [activities, setActivities] = useState([]);
@@ -256,6 +257,11 @@ export default function Admin() {
     { id: 'albion-stats', label: '📈 Stats Albion' },
   ];
 
+  const memberQuery = memberSearch.trim().toLowerCase();
+  const visibleMembers = memberQuery
+    ? members.filter(m => m.username?.toLowerCase().includes(memberQuery) || m.albion_character?.toLowerCase().includes(memberQuery))
+    : members;
+
   return (
     <div className="page">
       <div className="section-header">
@@ -430,6 +436,22 @@ export default function Admin() {
             </div>
           </div>
 
+          {/* Members search */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '16px 0 10px', flexWrap: 'wrap' }}>
+            <input
+              className="input"
+              placeholder="🔍 Buscar jugador..."
+              value={memberSearch}
+              onChange={e => setMemberSearch(e.target.value)}
+              style={{ maxWidth: 320, fontSize: '0.9rem' }}
+            />
+            {memberSearch.trim() && (
+              <span style={{ fontSize: '0.78rem', color: '#6a6a8a' }}>
+                {visibleMembers.length} de {members.length} jugadores
+              </span>
+            )}
+          </div>
+
           {/* Members table */}
           <div className="table-wrap">
             <table>
@@ -445,7 +467,7 @@ export default function Admin() {
                 </tr>
               </thead>
               <tbody>
-                {members.map(m => (
+                {visibleMembers.map(m => (
                   <tr key={m.id}>
                     <td>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
