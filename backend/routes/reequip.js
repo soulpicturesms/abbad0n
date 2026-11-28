@@ -1,6 +1,7 @@
 const express = require('express');
 const { supabase } = require('../supabase');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
+const { getItems } = require('./items');
 const router = express.Router();
 
 // ── DEATH-BASED REEQUIP (killboard integration) ─────────────────────────────
@@ -114,6 +115,81 @@ router.post('/admin/death-requests/:id/approve', requireAdmin, async (req, res) 
   res.json({ ok: true, coins_awarded });
 });
 
+// ── REEQUIPO CON ITEMS ──────────────────────────────────────────────────────
+// Desde nov-2026 las muertes se reponen con items comprados por el gremio, no con silver.
+// Estados: pending → to_buy (aprobada, falta comprar/entregar) → delivered.
+// Las solicitudes ya aprobadas en silver ('approved') se siguen reclamando como antes.
+
+router.post('/admin/death-requests/:id/approve-items', requireAdmin, async (req, res) => {
+  const { data: rq } = await supabase.from('reequip_requests').select('*').eq('id', req.params.id).maybeSingle();
+  if (!rq) return res.status(404).json({ error: 'No encontrado' });
+  if (rq.status !== 'pending') return res.status(400).json({ error: 'Esta solicitud ya fue revisada' });
+
+  // Los items salen del evento de muerte guardado, no del cliente
+  const eq = rq.death_event?.Victim?.Equipment || {};
+  const slots = new Set(req.body.slots || []);
+  const selected_items = [...REEQUIP_ALLOWED]
+    .filter(slot => slots.has(slot) && eq[slot]?.Type)
+    .map(slot => ({ slot, type: eq[slot].Type, quality: eq[slot].Quality || 1 }));
+  if (!selected_items.length) return res.status(400).json({ error: 'Elegí al menos un item' });
+
+  const { data: updated, error } = await supabase.from('reequip_requests').update({
+    status: 'to_buy', selected_items, silver_total: 0, coins_awarded: 0,
+    admin_id: req.user.id, admin_notes: req.body.admin_notes || null,
+    reviewed_at: new Date().toISOString(),
+  }).eq('id', req.params.id).eq('status', 'pending').select('id');
+  if (error) return res.status(500).json({ error: error.message });
+  if (!updated?.length) return res.status(400).json({ error: 'Esta solicitud ya fue revisada' });
+  res.json({ ok: true });
+});
+
+router.post('/admin/death-requests/:id/deliver', requireAdmin, async (req, res) => {
+  const { data: updated, error } = await supabase.from('reequip_requests')
+    .update({ status: 'delivered', claimed: true })
+    .eq('id', req.params.id).eq('status', 'to_buy').select('id');
+  if (error) return res.status(500).json({ error: error.message });
+  if (!updated?.length) return res.status(400).json({ error: 'La solicitud no está pendiente de entrega' });
+  res.json({ ok: true });
+});
+
+// Lista de compras: todos los items aprobados que falta entregar, agrupados por item exacto (tier + encantamiento)
+router.get('/admin/shopping-list', requireAdmin, async (req, res) => {
+  const { data: requests, error } = await supabase.from('reequip_requests')
+    .select('id,username,albion_character,selected_items,reviewed_at,created_at,admin_notes,death_event')
+    .eq('status', 'to_buy').order('reviewed_at', { ascending: true });
+  if (error) return res.status(500).json({ error: error.message });
+
+  let names = new Map();
+  try {
+    const items = await Promise.race([getItems(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 15000))]);
+    names = new Map(items.map(i => [i.id, i.name]));
+  } catch { /* sin nombres: se muestra el código */ }
+
+  const groups = {};
+  for (const r of requests) {
+    for (const it of r.selected_items || []) {
+      if (!it.type) continue;
+      const g = groups[it.type] ||= { type: it.type, slot: it.slot, count: 0, players: [] };
+      g.count++;
+      g.players.push(r.albion_character || r.username);
+    }
+  }
+  const list = Object.values(groups).map(g => {
+    const tier = g.type.match(/^T(\d+)_/)?.[1];
+    const enchant = g.type.match(/@(\d+)$/)?.[1] || '0';
+    const base = g.type.replace(/@\d+$/, '').replace(/^T\d+_/, '');
+    return { ...g, name: names.get(base) || base, tier: tier ? `T${tier}.${enchant}` : '' };
+  });
+  const SLOT_ORDER = ['MainHand', 'OffHand', 'Head', 'Armor', 'Shoes'];
+  list.sort((a, b) => SLOT_ORDER.indexOf(a.slot) - SLOT_ORDER.indexOf(b.slot) || b.count - a.count || a.type.localeCompare(b.type));
+
+  res.json({
+    items: list,
+    totalItems: list.reduce((s, g) => s + g.count, 0),
+    requests: requests.map(({ death_event, ...r }) => ({ ...r, killer: death_event?.Killer?.Name || null, died_at: death_event?.TimeStamp || null })),
+  });
+});
+
 router.post('/admin/death-requests/:id/reject', requireAdmin, async (req, res) => {
   const { admin_notes } = req.body;
   const { data: rq } = await supabase.from('reequip_requests').select('id').eq('id', req.params.id).maybeSingle();
@@ -142,7 +218,7 @@ router.get('/admin/death-stats', requireAdmin, async (req, res) => {
   }
   const topUsers = Object.values(byUser).sort((a, b) => b.total_silver - a.total_silver).slice(0, 10);
 
-  const counts = { pending: 0, approved: 0, rejected: 0 };
+  const counts = { pending: 0, approved: 0, rejected: 0, to_buy: 0, delivered: 0 };
   for (const r of all) counts[r.status] = (counts[r.status] || 0) + 1;
 
   const since = new Date();

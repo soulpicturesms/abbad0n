@@ -38,101 +38,42 @@ function timeAgoStr(ts) {
 }
 
 // ── Admin review modal ────────────────────────────────────────────────────
+// Las muertes se reponen con items comprados por el gremio (ya no con silver)
+function tierLabel(type) {
+  const t = type?.match(/^T(\d+)_/)?.[1];
+  const e = type?.match(/@(\d+)$/)?.[1] || '0';
+  return t ? `T${t}.${e}` : '';
+}
+
 function DeathRequestModal({ request, onSave, onClose }) {
   const event   = request.death_event || {};
   const victim  = event.Victim || {};
   const killer  = event.Killer || {};
   const eq      = victim.Equipment || {};
+  const isPending = request.status === 'pending';
 
   const items = REEQUIP_SLOTS.filter(s => eq[s.key]?.Type).map(s => ({
     key: s.key, label: s.label, type: eq[s.key].Type, quality: eq[s.key].Quality || 1,
   }));
+  // En solicitudes ya revisadas se muestran los items que se aprobaron
+  const approvedSlots = new Set((request.selected_items || []).map(i => i.slot));
 
-  const [prices, setPrices]             = useState({});
-  const [freshness, setFreshness]       = useState({});
-  const [cityCounts, setCityCounts]     = useState({});
-  const [fetchingPrices, setFetching]   = useState(false);
   const [selectedKeys, setSelectedKeys] = useState(new Set(items.map(i => i.key)));
   const [adminNotes, setAdminNotes]     = useState('');
-  const [manualPrices, setManualPrices] = useState({});
-  const [extraSilver, setExtraSilver]   = useState('');
   const [loading, setLoading]           = useState(false);
   const [error, setError]               = useState('');
 
-  const fetchPrices = async () => {
-    setFetching(true); setError('');
-    try {
-      const codes = items.map(i => i.type).join(',');
-      const data = await api.getDeathPrices(codes);
-
-      const grouped = {};
-      for (const entry of (data || [])) {
-        const id = entry.item_id;
-        if (!grouped[id]) grouped[id] = [];
-        grouped[id].push(entry);
-      }
-
-      const priceMap = {}, freshnessMap = {}, cityCountMap = {};
-      for (const item of items) {
-        const entries = grouped[item.type] || [];
-        let matching = entries.filter(e => e.quality === item.quality && e.sell_price_min > 0);
-        if (matching.length === 0) matching = entries.filter(e => e.quality === 1 && e.sell_price_min > 0);
-        if (matching.length === 0) matching = entries.filter(e => e.sell_price_min > 0);
-        if (matching.length === 0) continue;
-
-        priceMap[item.type] = Math.round(matching.reduce((s, e) => s + e.sell_price_min, 0) / matching.length);
-        cityCountMap[item.type] = matching.length;
-        const latest = matching.map(e => new Date(/Z$|[+-]\d\d:?\d\d$/.test(e.sell_price_min_date) ? e.sell_price_min_date : e.sell_price_min_date + 'Z')).reduce((a, b) => a > b ? a : b);
-        freshnessMap[item.type] = Math.round((Date.now() - latest) / 60000);
-      }
-
-      // Sin órdenes de venta escaneadas → última venta real registrada en el historial
-      const missing = items.filter(i => !priceMap[i.type]);
-      if (missing.length) {
-        try {
-          const hist = await api.getDeathPriceHistory([...new Set(missing.map(i => i.type))].join(','));
-          for (const item of missing) {
-            const series = (hist || []).filter(h => h.item_id === item.type && h.data?.length);
-            const same = series.filter(h => h.quality === item.quality);
-            const last = (same.length ? same : series)
-              .map(h => ({ ...h.data[h.data.length - 1], city: h.location }))
-              .filter(p => p.avg_price > 0)
-              .reduce((a, b) => (!a || b.timestamp > a.timestamp ? b : a), null);
-            if (!last) continue;
-            priceMap[item.type] = last.avg_price;
-            cityCountMap[item.type] = `historial ${last.city}`;
-            freshnessMap[item.type] = Math.round((Date.now() - new Date(last.timestamp + 'Z')) / 60000);
-          }
-        } catch { /* sin historial: queda para precio manual */ }
-      }
-      setPrices(priceMap);
-      setFreshness(freshnessMap);
-      setCityCounts(cityCountMap);
-    } catch (e) {
-      setError('Error al consultar precios: ' + e.message);
-    } finally {
-      setFetching(false);
-    }
-  };
-
   const toggleKey = (key) => {
+    if (!isPending) return;
     setSelectedKeys(prev => { const s = new Set(prev); s.has(key) ? s.delete(key) : s.add(key); return s; });
   };
-
-  const toSilver = v => Math.max(0, Math.round(Number(String(v).replace(/[^\d]/g, '')) || 0));
-  const itemSilver = i => prices[i.type] > 0 ? prices[i.type] : toSilver(manualPrices[i.key] || 0);
-  const marketTotal = items.filter(i => selectedKeys.has(i.key)).reduce((s, i) => s + itemSilver(i), 0);
-  const extra = toSilver(extraSilver);
-  const silverTotal = marketTotal + extra;
+  const isChecked = key => isPending ? selectedKeys.has(key) : approvedSlots.has(key);
 
   const handleApprove = async () => {
     setLoading(true); setError('');
     try {
-      const selected_items = items
-        .filter(i => selectedKeys.has(i.key))
-        .map(i => ({ slot: i.key, label: i.label, type: i.type, silver: itemSilver(i), manual: !(prices[i.type] > 0) }));
-      await api.approveDeathRequest(request.id, { selected_items, extra_silver: extra, admin_notes: adminNotes });
-      onSave();
+      await api.approveDeathRequestItems(request.id, { slots: [...selectedKeys], admin_notes: adminNotes });
+      onSave('Aprobada: los items se agregaron a la lista de compras.');
     } catch (e) { setError(e.message); }
     finally { setLoading(false); }
   };
@@ -140,12 +81,12 @@ function DeathRequestModal({ request, onSave, onClose }) {
   const handleReject = async () => {
     if (!confirm('¿Rechazar esta solicitud?')) return;
     await api.rejectDeathRequest(request.id, { admin_notes: adminNotes });
-    onSave();
+    onSave('Solicitud rechazada.');
   };
 
   return (
     <div className="modal-overlay">
-      <div className="modal" style={{ maxWidth: 720 }}>
+      <div className="modal" style={{ maxWidth: 640 }}>
         <div className="modal-header">
           <div>
             <div className="modal-title">⚔️ Solicitud — {request.username}</div>
@@ -177,108 +118,141 @@ function DeathRequestModal({ request, onSave, onClose }) {
           </div>
         </div>
 
-        {/* Price fetch button */}
-        <div style={{ display: 'flex', gap: 8, marginBottom: 14, alignItems: 'center', flexWrap: 'wrap' }}>
-          <button className="btn btn-primary btn-sm" onClick={fetchPrices} disabled={fetchingPrices || items.length === 0}>
-            {fetchingPrices ? 'Consultando...' : '💰 Consultar precios del mercado'}
-          </button>
-          {Object.keys(prices).length > 0 && (
-            <span style={{ fontSize: '0.75rem', color: '#00cc66' }}>
-              ✓ Promedio de todas las ciudades Americas + zona oscura
-            </span>
-          )}
+        {request.status === 'approved' && request.coins_awarded > 0 && (
+          <div className="alert alert-info" style={{ marginBottom: 14 }}>
+            Reequipo del sistema anterior: pagado en silver ⚡ {formatSilver(request.coins_awarded)}
+          </div>
+        )}
+
+        <div style={{ fontSize: '0.8rem', color: '#9090b0', marginBottom: 8 }}>
+          {isPending ? 'Marcá los items que el gremio le va a reponer:' : 'Items del reequipo:'}
         </div>
 
-        {/* Items table */}
         {items.length === 0 ? (
           <div className="alert alert-info">No se encontraron items equipados en este evento.</div>
         ) : (
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem', marginBottom: 16 }}>
-            <thead>
-              <tr style={{ color: '#6a6a8a', fontSize: '0.72rem', textTransform: 'uppercase' }}>
-                <th style={{ textAlign: 'left', padding: '6px 8px', borderBottom: '1px solid #1e1e30' }}>Slot / Item</th>
-                <th style={{ textAlign: 'left', padding: '6px 8px', borderBottom: '1px solid #1e1e30' }}>Código</th>
-                <th style={{ textAlign: 'right', padding: '6px 8px', borderBottom: '1px solid #1e1e30' }}>Silver (promedio)</th>
-                <th style={{ textAlign: 'center', padding: '6px 8px', borderBottom: '1px solid #1e1e30' }}>✓</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map(item => (
-                <tr key={item.key} style={{ borderBottom: '1px solid #0d0d1e', opacity: selectedKeys.has(item.key) ? 1 : 0.4, transition: 'opacity 0.15s' }}>
-                  <td style={{ padding: '8px 8px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <img src={`${RENDER}/${item.type}.png`} alt="" style={{ width: 32, height: 32, objectFit: 'contain', flexShrink: 0 }} onError={e => { e.target.style.display = 'none'; }} />
-                      <div>
-                        <div style={{ color: '#9090b0', fontSize: '0.85rem' }}>{item.label}</div>
-                        <div style={{ color: '#4a4a6a', fontSize: '0.7rem' }}>Q{item.quality}</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td style={{ padding: '8px 8px', color: '#4a4a6a', fontFamily: 'monospace', fontSize: '0.75rem' }}>{item.type}</td>
-                  <td style={{ padding: '8px 8px', textAlign: 'right' }}>
-                    {prices[item.type] > 0 ? (
-                      <div>
-                        <div style={{ color: '#ffd700', fontFamily: 'Rajdhani', fontWeight: 700 }}>{formatSilver(prices[item.type])}</div>
-                        <div style={{ fontSize: '0.68rem', color: '#4a4a6a' }}>
-                          {typeof cityCounts[item.type] === 'number' ? `${cityCounts[item.type]}c` : cityCounts[item.type]} ·{' '}
-                          {freshness[item.type] < 60 ? `${freshness[item.type]}m` : freshness[item.type] < 2880 ? `${Math.round(freshness[item.type] / 60)}h` : `${Math.round(freshness[item.type] / 1440)}d`} ago
-                        </div>
-                      </div>
-                    ) : Object.keys(prices).length > 0 ? (
-                      <div>
-                        <input className="input" inputMode="numeric" placeholder="Precio a mano"
-                          value={manualPrices[item.key] ?? ''}
-                          onChange={e => setManualPrices(p => ({ ...p, [item.key]: e.target.value.replace(/[^\d]/g, '') }))}
-                          style={{ width: 130, padding: '4px 8px', textAlign: 'right', fontSize: '0.85rem', marginLeft: 'auto', display: 'block', borderColor: manualPrices[item.key] ? '#00d4ff' : undefined }} />
-                        <div style={{ fontSize: '0.68rem', color: '#4a4a6a', marginTop: 2 }}>
-                          sin datos{manualPrices[item.key] ? ` · ${formatSilver(toSilver(manualPrices[item.key]))}` : ''}
-                        </div>
-                      </div>
-                    ) : (
-                      <span style={{ color: '#4a4a6a' }}>—</span>
-                    )}
-                  </td>
-                  <td style={{ padding: '8px 8px', textAlign: 'center' }}>
-                    <input type="checkbox" checked={selectedKeys.has(item.key)} onChange={() => toggleKey(item.key)} style={{ cursor: 'pointer', width: 16, height: 16 }} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 16 }}>
+            {items.map(item => (
+              <label key={item.key} style={{
+                display: 'flex', alignItems: 'center', gap: 12, padding: '8px 10px', borderRadius: 8,
+                border: `1px solid ${isChecked(item.key) ? 'rgba(0, 212, 255,0.35)' : '#1e1e30'}`,
+                background: isChecked(item.key) ? 'rgba(0, 212, 255,0.06)' : 'transparent',
+                opacity: isChecked(item.key) ? 1 : 0.45, cursor: isPending ? 'pointer' : 'default', transition: 'all 0.15s',
+              }}>
+                <img src={`${RENDER}/${item.type}.png`} alt="" style={{ width: 44, height: 44, objectFit: 'contain', flexShrink: 0 }} onError={e => { e.target.style.display = 'none'; }} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ color: '#e0e0f0', fontSize: '0.88rem' }}>{item.label} <span style={{ color: '#00d4ff', fontFamily: 'Rajdhani', fontWeight: 700 }}>{tierLabel(item.type)}</span></div>
+                  <div style={{ color: '#4a4a6a', fontSize: '0.7rem', fontFamily: 'monospace' }}>{item.type} · Q{item.quality}</div>
+                </div>
+                <input type="checkbox" checked={isChecked(item.key)} disabled={!isPending} onChange={() => toggleKey(item.key)} style={{ cursor: isPending ? 'pointer' : 'default', width: 18, height: 18 }} />
+              </label>
+            ))}
+          </div>
         )}
 
-        {/* Extra manual */}
-        <div className="form-group">
-          <label>➕ Extra manual (silver)</label>
-          <input className="input" inputMode="numeric" value={extraSilver}
-            onChange={e => setExtraSilver(e.target.value.replace(/[^\d]/g, ''))}
-            placeholder="Monto adicional para items sin datos, bolsa, montura, etc." />
-        </div>
-
-        {/* Total */}
-        <div style={{ background: '#1a1a2a', border: '1px solid #252535', borderRadius: 8, padding: 16, textAlign: 'center', marginBottom: 14 }}>
-          <div style={{ fontSize: '0.75rem', color: '#6a6a8a', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 4 }}>Total Silver = Coins (1:1)</div>
-          <div style={{ fontFamily: 'Rajdhani', fontSize: '2rem', fontWeight: 700, color: '#ffd700' }}>⚡ {formatSilver(silverTotal)}</div>
-          {extra > 0 && (
-            <div style={{ fontSize: '0.78rem', color: '#6a6a8a', marginTop: 4 }}>
-              Items {formatSilver(marketTotal)} + extra manual <span style={{ color: '#00d4ff' }}>{formatSilver(extra)}</span>
+        {isPending ? (
+          <>
+            <div className="form-group">
+              <label>Notas del admin</label>
+              <input className="input" value={adminNotes} onChange={e => setAdminNotes(e.target.value)} placeholder="Opcional..." />
             </div>
-          )}
-          {silverTotal === 0 && Object.keys(prices).length === 0 && (
-            <div style={{ fontSize: '0.75rem', color: '#5a5a7a', marginTop: 4 }}>Consultá los precios para calcular el total</div>
-          )}
-        </div>
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+              <button className="btn btn-danger btn-sm" onClick={handleReject}>Rechazar</button>
+              <button className="btn btn-success" onClick={handleApprove} disabled={loading || selectedKeys.size === 0}>
+                {loading ? 'Aprobando...' : `✓ Aprobar — reponer ${selectedKeys.size} item${selectedKeys.size !== 1 ? 's' : ''}`}
+              </button>
+            </div>
+          </>
+        ) : (
+          request.admin_notes && <div style={{ fontSize: '0.85rem', color: '#9090b0', fontStyle: 'italic' }}>Nota: {request.admin_notes}</div>
+        )}
+      </div>
+    </div>
+  );
+}
 
-        <div className="form-group">
-          <label>Notas del admin</label>
-          <input className="input" value={adminNotes} onChange={e => setAdminNotes(e.target.value)} placeholder="Opcional..." />
-        </div>
+// ── Admin: lista de compras ─────────────────────────────────────────────────
+function ShoppingList({ onChanged }) {
+  const [data, setData]       = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError]     = useState('');
+  const [busyId, setBusyId]   = useState(null);
+  const [copied, setCopied]   = useState(false);
 
-        <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-          <button className="btn btn-danger btn-sm" onClick={handleReject}>Rechazar</button>
-          <button className="btn btn-success" onClick={handleApprove} disabled={loading || silverTotal === 0}>
-            {loading ? 'Aprobando...' : `✓ Aprobar ⚡ ${formatSilver(silverTotal)}`}
-          </button>
+  const load = useCallback(() => {
+    setLoading(true); setError('');
+    api.getShoppingList().then(setData).catch(e => setError(e.message)).finally(() => setLoading(false));
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  const deliver = async (r) => {
+    if (!confirm(`¿Marcar como entregado el reequipo de ${r.albion_character || r.username}?`)) return;
+    setBusyId(r.id);
+    try { await api.deliverDeathRequest(r.id); load(); onChanged?.(); }
+    catch (e) { setError(e.message); }
+    finally { setBusyId(null); }
+  };
+
+  const copyList = async () => {
+    const text = data.items.map(g => `${g.count}x ${g.name} ${g.tier}`).join('\n');
+    try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* sin portapapeles */ }
+  };
+
+  if (loading) return <div className="loading"><div className="spinner" /> Armando la lista de compras...</div>;
+  if (error) return <div className="alert alert-error">{error} <button className="btn btn-secondary btn-sm" onClick={load} style={{ marginLeft: 10 }}>Reintentar</button></div>;
+  if (!data?.items.length) return (
+    <div className="empty"><div className="empty-icon">🛒</div><p>No hay items por comprar. Cuando apruebes una muerte, sus items aparecen acá.</p></div>
+  );
+
+  const SLOT_LABEL = Object.fromEntries(EQ_SLOTS.map(s => [s.key, s.label]));
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <div className="card">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>
+          <div className="card-title" style={{ margin: 0 }}>🛒 Comprar — {data.totalItems} item{data.totalItems !== 1 ? 's' : ''} para {data.requests.length} reequipo{data.requests.length !== 1 ? 's' : ''}</div>
+          <button className="btn btn-secondary btn-sm" onClick={copyList} style={{ marginLeft: 'auto' }}>{copied ? '✓ Copiado' : '📋 Copiar lista'}</button>
+          <button className="btn btn-secondary btn-sm" onClick={load}>↻</button>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {data.items.map(g => (
+            <div key={g.type} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '6px 8px', borderRadius: 8, background: '#0a0a16', border: '1px solid #1e1e30' }}>
+              <div style={{ fontFamily: 'Rajdhani', fontWeight: 700, fontSize: '1.5rem', color: '#00d4ff', minWidth: 46, textAlign: 'center' }}>{g.count}×</div>
+              <img src={`${RENDER}/${g.type}.png`} alt="" style={{ width: 44, height: 44, objectFit: 'contain', flexShrink: 0 }} onError={e => { e.target.style.display = 'none'; }} />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ color: '#e0e0f0', fontSize: '0.9rem' }}>{g.name} <span style={{ color: '#00d4ff', fontFamily: 'Rajdhani', fontWeight: 700 }}>{g.tier}</span></div>
+                <div style={{ fontSize: '0.72rem', color: '#5a5a7a' }}>{SLOT_LABEL[g.slot] || g.slot} · para {g.players.join(', ')}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card-title">📦 Por entregar</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {data.requests.map(r => (
+            <div key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '8px 10px', borderRadius: 8, border: '1px solid #1e1e30' }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontFamily: 'Rajdhani', fontWeight: 700, color: '#e0e0f0' }}>
+                  {r.albion_character || r.username}
+                  <span style={{ fontWeight: 400, fontSize: '0.78rem', color: '#6a6a8a', marginLeft: 8 }}>
+                    muerto por {r.killer || '—'}{r.died_at ? ` · ${timeAgoStr(r.died_at)}` : ''}
+                  </span>
+                </div>
+                <div style={{ display: 'flex', gap: 4, marginTop: 4 }}>
+                  {(r.selected_items || []).map(i => (
+                    <img key={i.slot} src={`${RENDER}/${i.type}.png`} alt="" title={`${SLOT_LABEL[i.slot] || i.slot} ${tierLabel(i.type)}`}
+                      style={{ width: 30, height: 30, objectFit: 'contain', background: 'rgba(255,255,255,0.05)', borderRadius: 3, border: '1px solid #1e1e30' }}
+                      onError={e => { e.target.style.display = 'none'; }} />
+                  ))}
+                </div>
+                {r.admin_notes && <div style={{ fontSize: '0.78rem', color: '#6a6a8a', fontStyle: 'italic', marginTop: 4 }}>{r.admin_notes}</div>}
+              </div>
+              <button className="btn btn-success btn-sm" disabled={busyId === r.id} onClick={() => deliver(r)}>
+                {busyId === r.id ? '...' : '✓ Marcar entregado'}
+              </button>
+            </div>
+          ))}
         </div>
       </div>
     </div>
@@ -321,13 +295,14 @@ export default function Reequip() {
     } catch (e) { setError(e.message); }
   };
 
-  const STATUS_BADGE = { pending: 'badge-pending', approved: 'badge-approved', rejected: 'badge-rejected' };
-  const STATUS_LABEL = { pending: 'Pendiente', approved: 'Aprobado', rejected: 'Rechazado' };
+  const STATUS_BADGE = { pending: 'badge-pending', approved: 'badge-approved', rejected: 'badge-rejected', to_buy: 'badge-pending', delivered: 'badge-approved' };
+  const STATUS_LABEL = { pending: 'Pendiente', approved: 'Aprobado (silver)', rejected: 'Rechazado', to_buy: 'Aprobado — por entregar', delivered: 'Entregado' };
 
   const tabs = [
     { id: 'my',    label: '⚔️ Mis Solicitudes' },
     ...(isAdmin ? [
       { id: 'admin', label: '⚙️ Solicitudes Admin' },
+      { id: 'shop',  label: '🛒 Lista de compras' },
       { id: 'stats', label: '📊 Estadísticas' },
     ] : []),
   ];
@@ -380,8 +355,8 @@ export default function Reequip() {
                       </div>
                       {r.selected_items?.length > 0 && (
                         <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginBottom: 6 }}>
-                          {r.selected_items.map(item => (
-                            <img key={item.slot} src={`${RENDER}/${item.type}.png`} alt={item.label} title={`${item.label} — ${formatSilver(item.silver)} silver`}
+                          {r.selected_items.filter(item => item.type).map(item => (
+                            <img key={item.slot} src={`${RENDER}/${item.type}.png`} alt={item.label || item.slot} title={item.silver ? `${item.label} — ${formatSilver(item.silver)} silver` : `${item.slot} ${tierLabel(item.type)}`}
                               style={{ width: 28, height: 28, objectFit: 'contain', background: 'rgba(255,255,255,0.05)', borderRadius: 3, border: '1px solid #1e1e30' }}
                               onError={e => { e.target.style.display = 'none'; }}
                             />
@@ -392,6 +367,12 @@ export default function Reequip() {
                         <div style={{ fontFamily: 'Rajdhani', fontWeight: 700, color: '#ffd700', fontSize: '1.1rem' }}>
                           ⚡ {formatSilver(r.coins_awarded)} coins {r.claimed && <span style={{ color: '#00cc66', fontSize: '0.8rem' }}>✓ Reclamado</span>}
                         </div>
+                      )}
+                      {r.status === 'to_buy' && (
+                        <div style={{ fontSize: '0.85rem', color: '#00d4ff' }}>📦 El gremio te va a entregar estos items. Pedíselos a un admin u oficial.</div>
+                      )}
+                      {r.status === 'delivered' && (
+                        <div style={{ fontSize: '0.85rem', color: '#00cc66' }}>✓ Items entregados</div>
                       )}
                       {r.admin_notes && <div style={{ fontSize: '0.82rem', color: '#6a6a8a', fontStyle: 'italic', marginTop: 4 }}>{r.admin_notes}</div>}
                     </div>
@@ -410,9 +391,9 @@ export default function Reequip() {
       {tab === 'admin' && isAdmin && (
         <div>
           <div style={{ display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
-            {['pending', 'approved', 'rejected', 'all'].map(s => (
+            {[['pending', 'Pendientes'], ['to_buy', 'Por entregar'], ['delivered', 'Entregados'], ['approved', 'Silver (antiguos)'], ['rejected', 'Rechazados'], ['all', 'Todos']].map(([s, label]) => (
               <button key={s} className={`btn ${deathFilter === s ? 'btn-primary' : 'btn-secondary'} btn-sm`} onClick={() => setDeathFilter(s)}>
-                {s === 'all' ? 'Todos' : s === 'pending' ? 'Pendientes' : s === 'approved' ? 'Aprobados' : 'Rechazados'}
+                {label}
               </button>
             ))}
           </div>
@@ -456,6 +437,9 @@ export default function Reequip() {
         </div>
       )}
 
+      {/* ── Admin: lista de compras ── */}
+      {tab === 'shop' && isAdmin && <ShoppingList onChanged={loadRequests} />}
+
       {/* ── Admin: stats ── */}
       {tab === 'stats' && isAdmin && (
         <div>
@@ -465,7 +449,9 @@ export default function Reequip() {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12 }}>
                 {[
                   { label: 'Total Silver Gastado', value: formatSilver(stats.totalSilver), color: '#ffd700' },
-                  { label: 'Aprobados',  value: stats.counts.approved || 0,  color: '#00cc66' },
+                  { label: 'Por entregar', value: stats.counts.to_buy || 0,    color: '#00d4ff' },
+                  { label: 'Entregados',   value: stats.counts.delivered || 0, color: '#00cc66' },
+                  { label: 'Pagados en silver', value: stats.counts.approved || 0, color: '#c0a040' },
                   { label: 'Pendientes', value: stats.counts.pending  || 0,  color: '#ffaa00' },
                   { label: 'Rechazados', value: stats.counts.rejected || 0,  color: '#ff4466' },
                 ].map(s => (
@@ -527,7 +513,7 @@ export default function Reequip() {
       {selectedRequest && (
         <DeathRequestModal
           request={selectedRequest}
-          onSave={() => { setSelectedRequest(null); loadRequests(); refreshUser(); setSuccess('Solicitud procesada.'); }}
+          onSave={(msg) => { setSelectedRequest(null); loadRequests(); refreshUser(); setSuccess(msg || 'Solicitud procesada.'); }}
           onClose={() => setSelectedRequest(null)}
         />
       )}

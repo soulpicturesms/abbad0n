@@ -111,6 +111,9 @@ export const api = {
   getAdminDeathRequests: (status) => req(`/api/reequip/admin/death-requests${status && status !== 'all' ? `?status=${status}` : ''}`, { headers: headers() }),
   approveDeathRequest: (id, body) => req(`/api/reequip/admin/death-requests/${id}/approve`, { method: 'POST', headers: headers(), body: JSON.stringify(body) }),
   rejectDeathRequest: (id, body) => req(`/api/reequip/admin/death-requests/${id}/reject`, { method: 'POST', headers: headers(), body: JSON.stringify(body) }),
+  approveDeathRequestItems: (id, body) => req(`/api/reequip/admin/death-requests/${id}/approve-items`, { method: 'POST', headers: headers(), body: JSON.stringify(body) }),
+  deliverDeathRequest: (id) => req(`/api/reequip/admin/death-requests/${id}/deliver`, { method: 'POST', headers: headers() }),
+  getShoppingList: () => req('/api/reequip/admin/shopping-list', { headers: headers() }),
   getDeathStats: () => req('/api/reequip/admin/death-stats', { headers: headers() }),
 
   // Arena games (Coliseo, Meteoros, Ruleta Rusa)
