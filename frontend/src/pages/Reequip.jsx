@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { api } from '../api/api';
 import { useAuth } from '../context/AuthContext';
+import ChestMap, { CHEST_CODES } from '../components/ChestMap';
 
 const RENDER = 'https://render.albiononline.com/v1/item';
 
@@ -185,10 +186,16 @@ function ShoppingList({ onChanged }) {
   }, []);
   useEffect(() => { load(); }, [load]);
 
+  const [chestChoice, setChestChoice] = useState({}); // requestId → cofre elegido
+  const [previewId, setPreviewId]     = useState(null);
+  const chestFor = r => chestChoice[r.id] ?? r.chest ?? '';
+
   const deliver = async (r) => {
-    if (!confirm(`¿Marcar como entregado el reequipo de ${r.albion_character || r.username}?`)) return;
+    const chest = chestFor(r);
+    if (!chest) { setError(`Elegí en qué cofre se depositó el reequipo de ${r.albion_character || r.username}.`); return; }
+    if (!confirm(`¿Confirmás que el reequipo de ${r.albion_character || r.username} quedó en el cofre ${chest}?\nEl jugador va a ver la foto con su cofre marcado.`)) return;
     setBusyId(r.id);
-    try { await api.deliverDeathRequest(r.id); load(); onChanged?.(); }
+    try { await api.deliverDeathRequest(r.id, chest); load(); onChanged?.(); }
     catch (e) { setError(e.message); }
     finally { setBusyId(null); }
   };
@@ -240,7 +247,7 @@ function ShoppingList({ onChanged }) {
                   </span>
                 </div>
                 <div style={{ display: 'flex', gap: 4, marginTop: 4 }}>
-                  {(r.selected_items || []).map(i => (
+                  {(r.selected_items || []).filter(i => i.type).map(i => (
                     <img key={i.slot} src={`${RENDER}/${i.type}.png`} alt="" title={`${SLOT_LABEL[i.slot] || i.slot} ${tierLabel(i.type)}`}
                       style={{ width: 30, height: 30, objectFit: 'contain', background: 'rgba(255,255,255,0.05)', borderRadius: 3, border: '1px solid #1e1e30' }}
                       onError={e => { e.target.style.display = 'none'; }} />
@@ -248,9 +255,23 @@ function ShoppingList({ onChanged }) {
                 </div>
                 {r.admin_notes && <div style={{ fontSize: '0.78rem', color: '#6a6a8a', fontStyle: 'italic', marginTop: 4 }}>{r.admin_notes}</div>}
               </div>
-              <button className="btn btn-success btn-sm" disabled={busyId === r.id} onClick={() => deliver(r)}>
-                {busyId === r.id ? '...' : '✓ Marcar entregado'}
-              </button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '0.75rem', color: '#6a6a8a' }}>🗄️ Cofre</span>
+                <select className="input" value={chestFor(r)} onChange={e => setChestChoice(c => ({ ...c, [r.id]: e.target.value }))}
+                  style={{ width: 'auto', padding: '4px 8px', fontSize: '0.82rem', borderColor: chestFor(r) ? '#00d4ff66' : '#ff446688' }}>
+                  <option value="">{r.chest ? '' : 'Sin cofre asignado'}</option>
+                  {CHEST_CODES.map(c => <option key={c} value={c}>{c}{c === r.chest ? ' (suyo)' : ''}</option>)}
+                </select>
+                <button className="btn btn-secondary btn-sm" disabled={!chestFor(r)} onClick={() => setPreviewId(previewId === r.id ? null : r.id)}>🗺️</button>
+                <button className="btn btn-success btn-sm" disabled={busyId === r.id || !chestFor(r)} onClick={() => deliver(r)}>
+                  {busyId === r.id ? '...' : '✓ Entregado en el cofre'}
+                </button>
+              </div>
+              {previewId === r.id && chestFor(r) && (
+                <div style={{ flexBasis: '100%' }}>
+                  <ChestMap code={chestFor(r)} playerName={r.albion_character || r.username} />
+                </div>
+              )}
             </div>
           ))}
         </div>
@@ -272,6 +293,19 @@ export default function Reequip() {
   const [statsLoading, setStatsLoading]           = useState(false);
   const [success, setSuccess]                     = useState('');
   const [error, setError]                         = useState('');
+
+  const [myChest, setMyChest]                     = useState(null);
+  const [openMap, setOpenMap]                     = useState(null); // null = abrir el último entregado
+  const deliveredChest = r => (r.selected_items || []).find(i => i.slot === 'chest')?.chest || null;
+  const mapShownId = openMap ?? myDeathRequests.find(r => r.status === 'delivered' && deliveredChest(r))?.id;
+
+  useEffect(() => {
+    const me = String(user?.albion_character || user?.username || '').replace(/\s+/g, '').toLowerCase();
+    if (!me) return;
+    api.getChests()
+      .then(map => setMyChest(Object.keys(map).find(c => String(map[c]).replace(/\s+/g, '').toLowerCase() === me) || null))
+      .catch(() => {});
+  }, [user]);
 
   const loadRequests = useCallback(() => {
     api.getMyDeathRequests().then(setMyDeathRequests).catch(() => {});
@@ -369,15 +403,30 @@ export default function Reequip() {
                         </div>
                       )}
                       {r.status === 'to_buy' && (
-                        <div style={{ fontSize: '0.85rem', color: '#00d4ff' }}>📦 El gremio te va a entregar estos items. Pedíselos a un admin u oficial.</div>
+                        <div style={{ fontSize: '0.85rem', color: '#00d4ff' }}>
+                          📦 Aprobado: el gremio va a comprar tus items
+                          {myChest ? <> y dejarlos en tu cofre <strong>{myChest}</strong>.</> : '. Todavía no tenés cofre asignado: avisale a un admin.'}
+                        </div>
                       )}
                       {r.status === 'delivered' && (
-                        <div style={{ fontSize: '0.85rem', color: '#00cc66' }}>✓ Items entregados</div>
+                        <div style={{ fontSize: '0.95rem', color: '#00cc66', fontWeight: 600 }}>
+                          ✓ Tu reequipo está en el cofre <span style={{ color: '#00e5ff', fontFamily: 'Rajdhani', fontWeight: 700, fontSize: '1.15rem' }}>{deliveredChest(r) || '—'}</span>
+                        </div>
                       )}
                       {r.admin_notes && <div style={{ fontSize: '0.82rem', color: '#6a6a8a', fontStyle: 'italic', marginTop: 4 }}>{r.admin_notes}</div>}
                     </div>
                     {r.status === 'approved' && !r.claimed && (
                       <button className="btn btn-success btn-sm" onClick={() => handleClaimDeath(r.id)}>✓ Marcar Reclamado</button>
+                    )}
+                    {r.status === 'delivered' && deliveredChest(r) && (
+                      <button className="btn btn-secondary btn-sm" onClick={() => setOpenMap(mapShownId === r.id ? '' : r.id)}>
+                        {mapShownId === r.id ? 'Ocultar mapa' : '🗺️ Ver dónde está'}
+                      </button>
+                    )}
+                    {mapShownId === r.id && deliveredChest(r) && (
+                      <div style={{ flexBasis: '100%' }}>
+                        <ChestMap code={deliveredChest(r)} playerName={r.albion_character || r.username} />
+                      </div>
                     )}
                   </div>
                 );

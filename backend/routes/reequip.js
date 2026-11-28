@@ -2,6 +2,7 @@ const express = require('express');
 const { supabase } = require('../supabase');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
 const { getItems } = require('./items');
+const { chestFor, CODE_RE, getAssignments, normName } = require('./chests');
 const router = express.Router();
 
 // ── DEATH-BASED REEQUIP (killboard integration) ─────────────────────────────
@@ -144,8 +145,17 @@ router.post('/admin/death-requests/:id/approve-items', requireAdmin, async (req,
 });
 
 router.post('/admin/death-requests/:id/deliver', requireAdmin, async (req, res) => {
+  const { data: rq } = await supabase.from('reequip_requests').select('*').eq('id', req.params.id).maybeSingle();
+  if (!rq) return res.status(404).json({ error: 'No encontrado' });
+  if (rq.status !== 'to_buy') return res.status(400).json({ error: 'La solicitud no está pendiente de entrega' });
+
+  // Cofre donde se depositó: el que eligió el admin o, por defecto, el asignado al jugador
+  const chest = req.body?.chest || await chestFor(rq.albion_character || rq.username);
+  if (!chest || !CODE_RE.test(chest)) return res.status(400).json({ error: 'Elegí en qué cofre se depositó el reequipo' });
+  const selected_items = [...(rq.selected_items || []).filter(i => i.slot !== 'chest'), { slot: 'chest', type: null, chest }];
+
   const { data: updated, error } = await supabase.from('reequip_requests')
-    .update({ status: 'delivered', claimed: true })
+    .update({ status: 'delivered', claimed: true, selected_items })
     .eq('id', req.params.id).eq('status', 'to_buy').select('id');
   if (error) return res.status(500).json({ error: error.message });
   if (!updated?.length) return res.status(400).json({ error: 'La solicitud no está pendiente de entrega' });
@@ -183,10 +193,17 @@ router.get('/admin/shopping-list', requireAdmin, async (req, res) => {
   const SLOT_ORDER = ['MainHand', 'OffHand', 'Head', 'Armor', 'Shoes'];
   list.sort((a, b) => SLOT_ORDER.indexOf(a.slot) - SLOT_ORDER.indexOf(b.slot) || b.count - a.count || a.type.localeCompare(b.type));
 
+  let chests = {};
+  try { chests = await getAssignments(); } catch { /* sin cofres: el admin elige al entregar */ }
+  const chestOf = name => Object.keys(chests).find(c => normName(chests[c]) === normName(name)) || null;
+
   res.json({
     items: list,
     totalItems: list.reduce((s, g) => s + g.count, 0),
-    requests: requests.map(({ death_event, ...r }) => ({ ...r, killer: death_event?.Killer?.Name || null, died_at: death_event?.TimeStamp || null })),
+    requests: requests.map(({ death_event, ...r }) => ({
+      ...r, killer: death_event?.Killer?.Name || null, died_at: death_event?.TimeStamp || null,
+      chest: chestOf(r.albion_character || r.username),
+    })),
   });
 });
 

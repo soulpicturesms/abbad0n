@@ -3,6 +3,7 @@ import { api } from '../api/api';
 import { useAuth } from '../context/AuthContext';
 import AlbionStatsTab from './AlbionStatsTab';
 import GuildSyncCard from '../components/GuildSyncCard';
+import ChestsAdmin from '../components/ChestsAdmin';
 
 function formatDate(str) {
   return new Date(str).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -28,6 +29,11 @@ export default function Admin() {
   const [stats, setStats] = useState(null);
   const [members, setMembers] = useState([]);
   const [memberSearch, setMemberSearch] = useState('');
+  const [chestMap, setChestMap] = useState(null);
+
+  useEffect(() => {
+    if (tab === 'members') api.getChests().then(setChestMap).catch(() => {});
+  }, [tab]);
   const [news, setNews] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [activities, setActivities] = useState([]);
@@ -247,6 +253,7 @@ export default function Admin() {
     { id: 'builds-pending', label: pendingBuilds.length > 0 ? `⚔️ Builds (${pendingBuilds.length})` : '⚔️ Builds' },
     { id: 'news', label: '📰 Noticias' },
     { id: 'members', label: '👥 Miembros' },
+    { id: 'chests', label: '🗄️ Cofres' },
     ...(isStrictAdmin ? [{ id: 'coins', label: '💰 Coins' }] : []),
     { id: 'blacklist', label: '🚫 Blacklist' },
     { id: 'credits', label: creditFilter === 'pending' && pendingCredits > 0 ? `💳 Créditos (${pendingCredits})` : '💳 Créditos' },
@@ -256,6 +263,12 @@ export default function Admin() {
     { id: 'banners', label: '🎨 Slideshow' },
     { id: 'albion-stats', label: '📈 Stats Albion' },
   ];
+
+  const normName = s => String(s || '').replace(/\s+/g, '').toLowerCase();
+  const chestOf = m => chestMap && Object.keys(chestMap).find(c => {
+    const owner = normName(chestMap[c]);
+    return owner === normName(m.albion_character) || owner === normName(m.username);
+  });
 
   const memberQuery = memberSearch.trim().toLowerCase();
   const visibleMembers = memberQuery
@@ -385,6 +398,8 @@ export default function Admin() {
       )}
 
       {/* Members Management */}
+      {tab === 'chests' && <ChestsAdmin members={members} />}
+
       {tab === 'members' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
           {isStrictAdmin && <GuildSyncCard notify={notify} onSynced={loadAll} />}
@@ -462,6 +477,7 @@ export default function Admin() {
                   <th>PvP Fame</th>
                   <th>Kills</th>
                   <th>CTAs</th>
+                  <th>Cofre</th>
                   <th>Coins</th>
                   <th>Acciones</th>
                 </tr>
@@ -487,6 +503,11 @@ export default function Admin() {
                     <td style={{ fontFamily: 'Rajdhani', color: '#00d4ff' }}>{m.pvp_fame?.toLocaleString()}</td>
                     <td style={{ fontFamily: 'Rajdhani', color: '#ff6688' }}>{m.pvp_kills}</td>
                     <td style={{ fontFamily: 'Rajdhani', color: '#ff8844' }}>{m.cta_attendance}</td>
+                    <td>
+                      <button onClick={() => setTab('chests')} title="Gestionar cofres" style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'Rajdhani', fontWeight: 700, color: chestOf(m) ? '#00d4ff' : '#4a4a6a', padding: 0 }}>
+                        {chestOf(m) || '—'}
+                      </button>
+                    </td>
                     <td style={{ fontFamily: 'Rajdhani', color: '#ffd700' }}>⚡ {Number(m.coins).toLocaleString('es-AR')}</td>
                     <td>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
