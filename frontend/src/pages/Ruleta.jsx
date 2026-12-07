@@ -258,8 +258,8 @@ export default function Ruleta() {
             animation: 'pulse 3s ease-in-out infinite',
           }} />
           <img
-            src="/logo-ant1gravity-320.png"
-            alt="ANT1GRAVITY"
+            src="/logo-abbad0n-320.png"
+            alt="ABBAD0N"
             style={{
               width: 90, height: 90, objectFit: 'contain',
               filter: 'drop-shadow(0 0 18px rgba(0, 212, 255,0.7))',
@@ -276,7 +276,7 @@ export default function Ruleta() {
             alignItems: 'center', justifyContent: 'center',
             fontFamily: 'Rajdhani', fontWeight: 700, fontSize: '1.6rem', color: 'white',
             border: '3px solid #00d4ff44', boxShadow: '0 0 24px rgba(0, 212, 255,0.4)',
-          }}>AG</div>
+          }}>AB</div>
         </div>
 
         {/* Guild name */}
@@ -285,7 +285,7 @@ export default function Ruleta() {
             fontFamily: 'Rajdhani', fontWeight: 700, fontSize: '2.2rem',
             letterSpacing: '0.18em', color: 'white', lineHeight: 1,
           }}>
-            ANT<span style={{ color: '#00d4ff' }}>1</span>GRAVITY
+            ABBAD<span style={{ color: '#00d4ff' }}>0</span>N
           </div>
           <div style={{
             fontFamily: 'Rajdhani', fontWeight: 600, fontSize: '1rem',

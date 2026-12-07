@@ -231,7 +231,7 @@ function PokerTable({ players, myUserId, myCards, community, pot, phase, current
           color: 'rgba(255,255,255,0.09)', textTransform: 'uppercase',
           whiteSpace: 'nowrap', userSelect: 'none', pointerEvents: 'none'
         }}>
-          ANT1GRAVITY POKER
+          ABBAD0N POKER
         </div>
 
         {/* Center Community Cards */}

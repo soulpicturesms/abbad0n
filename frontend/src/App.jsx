@@ -79,7 +79,7 @@ function AppRoutes() {
         <Route path="/ruleta-rusa" element={<RuletaRusa />} />
       </Routes>
       <footer style={{ borderTop: '1px solid #1e1e30', padding: '20px', textAlign: 'center', color: '#4a4a6a', fontSize: '0.82rem', fontFamily: 'Rajdhani', letterSpacing: '0.05em' }}>
-        ANT1GRAVITY © 2026
+        ABBAD0N © 2026
       </footer>
     </>
   );

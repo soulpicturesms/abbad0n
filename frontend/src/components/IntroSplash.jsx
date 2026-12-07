@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 
 const SEEN_KEY = 'fp_intro_seen';
-const LOGO = '/logo-ant1gravity-1000.png';
+const LOGO = '/logo-abbad0n-1000.png';
 const IMPACT_MS = 1350;   // momento en que el escudo golpea
 const EXIT_MS = 3900;     // empieza la salida
 const DONE_MS = 4700;     // se desmonta
@@ -120,9 +120,10 @@ export default function IntroSplash() {
             <span className="fpi-ring" /><span className="fpi-ring fpi-ring--2" /><span className="fpi-ring fpi-ring--3" />
           </div>
           <div className="fpi-halo" />
-          <img src={LOGO} alt="ANT1GRAVITY" className="fpi-logo" draggable="false" />
+          <img src={LOGO} alt="ABBAD0N" className="fpi-logo" draggable="false" />
           <div className="fpi-shine" style={{ WebkitMaskImage: `url(${LOGO})`, maskImage: `url(${LOGO})` }} />
         </div>
+        <h1 className="fpi-title"><span className="fpi-full">ABBAD</span><span className="fpi-push">0</span><span className="fpi-full">N</span></h1>
         <div className="fpi-line" />
         <div className="fpi-sub">ALBION ONLINE · GUILD PORTAL</div>
       </div>
@@ -150,7 +151,7 @@ const CSS = `
 
 .fpi-stage { position: relative; display: flex; flex-direction: column; align-items: center; margin-top: -4vh;
   animation: fpi-shake .5s linear 1.35s; }
-.fpi-logo-wrap { position: relative; width: clamp(300px, 62vw, 680px); aspect-ratio: 1672 / 941; }
+.fpi-logo-wrap { position: relative; height: clamp(180px, 34vh, 320px); aspect-ratio: 409 / 569; }
 .fpi-logo { position: relative; z-index: 2; height: 100%; width: 100%; object-fit: contain; display: block;
   opacity: 0; transform: scale(2.6) translateY(-30%); filter: blur(14px) brightness(3);
   animation: fpi-drop .55s cubic-bezier(.55,0,.9,.45) .8s forwards, fpi-float 3s ease-in-out 2.2s infinite; }
@@ -179,9 +180,9 @@ const CSS = `
   animation: fpi-in-r .7s cubic-bezier(.2,1.4,.4,1) 1.9s forwards, fpi-pulse 1.6s ease-in-out 2.7s infinite; }
 .fpi-line { height: 2px; width: min(420px, 70vw); margin-top: 3vh; transform: scaleX(0);
   background: linear-gradient(90deg, transparent, #00d4ff, #fff, #00d4ff, transparent);
-  box-shadow: 0 0 12px rgba(0,212,255,.8); animation: fpi-line .8s ease-out 2.0s forwards; }
+  box-shadow: 0 0 12px rgba(0,212,255,.8); animation: fpi-line .8s ease-out 2.4s forwards; }
 .fpi-sub { margin-top: 1.4vh; font-family: 'Rajdhani', sans-serif; font-size: clamp(.7rem, 1.6vw, .95rem);
-  letter-spacing: .5em; color: #9a9a9a; opacity: 0; padding-left: .5em; animation: fpi-sub 1s ease-out 2.3s forwards; }
+  letter-spacing: .5em; color: #9a9a9a; opacity: 0; padding-left: .5em; animation: fpi-sub 1s ease-out 2.7s forwards; }
 
 .fpi-skip { position: absolute; right: 20px; bottom: 20px; background: transparent; border: 1px solid #333;
   color: #888; font-family: 'Rajdhani', sans-serif; font-weight: 700; letter-spacing: .15em; font-size: .8rem;

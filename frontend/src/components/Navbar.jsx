@@ -88,9 +88,9 @@ export default function Navbar() {
         {/* Logo */}
         <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0 }}>
           <img
-            src="/logo-ant1gravity-320.png"
-            alt="ANT1GRAVITY"
-            style={{ width: 82, height: 46, objectFit: 'contain', filter: 'drop-shadow(0 0 8px rgba(0, 212, 255,0.5))' }}
+            src="/logo-abbad0n-320.png"
+            alt="ABBAD0N"
+            style={{ width: 38, height: 52, objectFit: 'contain', filter: 'drop-shadow(0 0 8px rgba(0, 212, 255,0.5))' }}
             onError={e => {
               e.target.style.display = 'none';
               e.target.nextSibling.style.display = 'flex';
@@ -102,9 +102,9 @@ export default function Navbar() {
             borderRadius: '50%', alignItems: 'center', justifyContent: 'center',
             fontFamily: 'Rajdhani', fontWeight: 700, fontSize: '0.9rem', color: 'white',
             border: '2px solid #00d4ff44', boxShadow: '0 0 15px rgba(0, 212, 255,0.3)'
-          }}>FP</div>
+          }}>AB</div>
           <span style={{ fontFamily: 'Rajdhani', fontWeight: 700, fontSize: '1.3rem', color: 'white', letterSpacing: '0.1em' }}>
-            ANT<span style={{ color: '#00d4ff' }}>1</span>GRAVITY
+            ABBAD<span style={{ color: '#00d4ff' }}>0</span>N
           </span>
         </Link>
 

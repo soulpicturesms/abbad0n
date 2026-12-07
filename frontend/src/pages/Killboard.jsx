@@ -182,7 +182,7 @@ function MyDeathCard({ event, alreadyRequested, requesting, onRequest }) {
 
 // ─── Battles ──────────────────────────────────────────────────────────────────
 
-const GUILD_NAME = 'ANT1GRAVITY';
+const GUILD_NAME = 'ABBAD0N';
 
 function LiveDot() {
   return (
@@ -427,7 +427,7 @@ function StatsBar({ kills, deaths }) {
   );
 }
 
-const ALBION_GUILD_ID = 'Azsds8YiRyi6aGL1rOZRLg';
+const ALBION_GUILD_ID = 'LjwP3RzlSOaJ5se39SKlKg';
 
 export default function Killboard() {
   const { user } = useAuth();

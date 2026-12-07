@@ -724,7 +724,7 @@ export default function Casino() {
 
           {/* Games */}
           <div className="casino-section-head">
-            <h2>Juegos <span className="c-acc">ant1gravity</span></h2>
+            <h2>Juegos <span className="c-acc">abbad0n</span></h2>
             <div style={{ display: 'flex', gap: 6 }}>
               <button className="casino-back-btn" style={{ padding: '4px 10px', height: 'auto', background: 'var(--c-surface2)', color: 'var(--c-text)' }}>Todos</button>
               <button className="casino-back-btn" style={{ padding: '4px 10px', height: 'auto' }}>Más jugados</button>

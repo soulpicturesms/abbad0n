@@ -63,7 +63,7 @@ function RouletteWheelSVG() {
       <circle cx={cx} cy={cy} r={r * 0.52} fill="#140c08" stroke="#111" strokeWidth="2"/>
       <circle cx={cx} cy={cy} r={r * 0.38} fill="#24150d" stroke="#d4af37" strokeWidth="1" opacity="0.3"/>
       <circle cx={cx} cy={cy} r={r * 0.18} fill="url(#rw-wood)"/>
-      <text x={cx} y={cy} fill="rgba(255,255,255,0.08)" fontSize="5" fontWeight="900" fontFamily="Unbounded" textAnchor="middle" dominantBaseline="central">ANT1GRAVITY</text>
+      <text x={cx} y={cy} fill="rgba(255,255,255,0.08)" fontSize="5" fontWeight="900" fontFamily="Unbounded" textAnchor="middle" dominantBaseline="central">ABBAD0N</text>
     </svg>
   );
 }

@@ -52,7 +52,7 @@ export default function GuildSyncCard({ onSynced, notify }) {
     <div className="card">
       <div className="card-title">🔄 Sincronizar con Albion</div>
       <p style={{ color: '#9090b0', fontSize: '0.9rem', marginBottom: 14 }}>
-        Compara las cuentas del portal con los miembros reales del gremio ANT1GRAVITY: da de alta a los nuevos,
+        Compara las cuentas del portal con los miembros reales del gremio ABBAD0N: da de alta a los nuevos,
         de baja a los que se fueron y actualiza fama y avatar. Admins, oficiales y pendientes no se tocan: las aprobaciones siempre son manuales.
       </p>
 

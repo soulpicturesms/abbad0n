@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { api } from '../api/api';
 
 const RENDER = 'https://render.albiononline.com/v1/item';
-const GUILD_ID = 'Azsds8YiRyi6aGL1rOZRLg';
+const GUILD_ID = 'LjwP3RzlSOaJ5se39SKlKg';
 
 function fmt(n) {
   if (!n) return '0';
@@ -395,7 +395,7 @@ export default function BattleDetail() {
   const enemies  = Object.values(guilds).filter((_, i) => Object.keys(guilds)[i] !== GUILD_ID);
   const enemyNames = enemies.slice(0, 3).map(g => g.name).filter(Boolean).join(', ');
   const titleVs = ourGuild
-    ? `${ourGuild.name || 'ANT1GRAVITY'} vs ${enemyNames || 'Enemigos'}`
+    ? `${ourGuild.name || 'ABBAD0N'} vs ${enemyNames || 'Enemigos'}`
     : Object.values(guilds).map(g => g.name).join(' vs ');
 
   const location = battle.clusterName || battle.cluster || null;

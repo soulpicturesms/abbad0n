@@ -1,8 +1,8 @@
 @echo off
-title ANT1GRAVITY Guild Portal
+title ABBAD0N Guild Portal
 echo.
 echo  ============================================
-echo    ANT1GRAVITY - ALBION ONLINE GUILD PORTAL
+echo    ABBAD0N - ALBION ONLINE GUILD PORTAL
 echo  ============================================
 echo.
 

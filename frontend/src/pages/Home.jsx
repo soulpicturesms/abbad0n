@@ -501,8 +501,11 @@ export default function Home() {
 
           {/* Center hero */}
           <div style={{ textAlign: 'center', minWidth: 0 }}>
-            <img src="/logo-ant1gravity-1000.png" alt="ANT1GRAVITY" style={{ width: 'clamp(280px, 48vw, 560px)', height: 'auto', display: 'block', margin: '0 auto', filter: 'drop-shadow(0 0 28px rgba(0, 212, 255,0.35))' }}
+            <img src="/logo-abbad0n-1000.png" alt="ABBAD0N" style={{ height: 'clamp(170px, 24vw, 250px)', width: 'auto', display: 'block', margin: '0 auto', filter: 'drop-shadow(0 0 28px rgba(0, 212, 255,0.35))' }}
               onError={e => { e.target.style.display = 'none'; }} />
+            <div style={{ fontFamily: 'Rajdhani', fontSize: 'clamp(2.6rem, 7vw, 4.4rem)', fontWeight: 700, color: 'white', letterSpacing: '0.14em', lineHeight: 1, marginTop: 14, textShadow: '0 0 24px rgba(0, 212, 255,0.35)' }}>
+              ABBAD<span style={{ color: '#00d4ff' }}>0</span>N
+            </div>
             <p style={{ color: '#6a6a8a', marginTop: 8, fontSize: '1rem', letterSpacing: '0.3em', textTransform: 'uppercase', fontFamily: 'Rajdhani' }}>Albion Online</p>
             <div style={{ display: 'flex', gap: 12, justifyContent: 'center', marginTop: 16 }}>
               <Link to="/members" className="btn btn-primary">Ver Miembros</Link>

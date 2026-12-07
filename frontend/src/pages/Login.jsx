@@ -29,7 +29,10 @@ export default function Login() {
     <div style={{ minHeight: 'calc(100vh - 70px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
       <div style={{ width: '100%', maxWidth: 400 }}>
         <div style={{ textAlign: 'center', marginBottom: 32 }}>
-          <img src="/logo-ant1gravity-320.png" alt="" style={{ width: 230, maxWidth: '80%', height: 'auto', display: 'block', margin: '0 auto 4px', filter: 'drop-shadow(0 0 18px rgba(0, 212, 255, 0.35))' }} />
+          <img src="/logo-abbad0n-320.png" alt="ABBAD0N" style={{ height: 120, width: 'auto', display: 'block', margin: '0 auto 10px', filter: 'drop-shadow(0 0 18px rgba(0, 212, 255, 0.35))' }} />
+          <div style={{ fontFamily: 'Rajdhani', fontSize: '2rem', fontWeight: 700, color: 'white', letterSpacing: '0.12em' }}>
+            ABBAD<span style={{ color: '#00d4ff' }}>0</span>N
+          </div>
           <p style={{ color: '#6a6a8a', marginTop: 8 }}>Accede al portal del gremio</p>
         </div>
 
