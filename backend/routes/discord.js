@@ -62,15 +62,21 @@ async function mutate(msgId, fn) {
 const slotKey = (p, i) => `${p}-${i}`;
 const cut = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 const findUser = (state, uid) => Object.keys(state.slots).find(k => state.slots[k].id === uid);
+const countIn = (state, p) => COMP.parties[p].slots.filter((_, i) => state.slots[slotKey(p, i)]).length;
+// La Party N solo se abre cuando todas las anteriores están llenas.
+const isOpen = (state, p) => COMP.parties.slice(0, p).every((party, q) => countIn(state, q) >= party.slots.length);
+const wIcon = s => (s.emoji ? `<:${s.emoji.name}:${s.emoji.id}>` : '');
 
 function render(state) {
   const embeds = COMP.parties.map((party, p) => {
-    const taken = party.slots.filter((_, i) => state.slots[slotKey(p, i)]).length;
+    const taken = countIn(state, p);
     const lines = party.slots.map((s, i) => {
       const who = state.slots[slotKey(p, i)];
-      return `\`${String(i + 1).padStart(2)}\` ${ROLE_ICON[s.role] || '•'} **${s.weapon}** — ${who ? `<@${who.id}>` : '*libre*'}`;
+      return `\`${String(i + 1).padStart(2)}\` ${ROLE_ICON[s.role] || '•'}${wIcon(s)} **${s.weapon}** — ${who ? `<@${who.id}>` : '*libre*'}`;
     });
-    return { title: `${party.name} · ${taken}/${party.slots.length}`, color: ROLE_COLOR[p], description: lines.join('\n') };
+    const embed = { title: `${party.name} · ${taken}/${party.slots.length}`, color: ROLE_COLOR[p], description: lines.join('\n') };
+    if (party.image) embed.image = { url: party.image };
+    return embed;
   });
   embeds[embeds.length - 1].footer = {
     text: (state.closed ? '🔒 Inscripciones cerradas' : 'Elige tu puesto en los menús') + ' · Todos con capa de contrabandista',
@@ -79,15 +85,17 @@ function render(state) {
   const components = COMP.parties.map((party, p) => ({
     type: 1,
     components: [{
-      type: 3, custom_id: `pick:${p}`, disabled: !!state.closed,
-      placeholder: state.closed ? 'Inscripciones cerradas' : `Apuntarme en ${party.name}`,
+      type: 3, custom_id: `pick:${p}`, disabled: !!state.closed || !isOpen(state, p),
+      placeholder: state.closed ? 'Inscripciones cerradas'
+        : !isOpen(state, p) ? `🔒 Se abre cuando la ${COMP.parties[p - 1].name} esté llena (${countIn(state, p - 1)}/${COMP.parties[p - 1].slots.length})`
+        : `Apuntarme en ${party.name}`,
       options: party.slots.map((s, i) => {
         const who = state.slots[slotKey(p, i)];
         return {
           value: String(i),
-          label: cut(`${i + 1}. ${s.weapon}${who ? ` — ${who.name}` : ''}`, 100),
+          label: cut(`${i + 1}. ${s.weapon} — ${who ? who.name : 'libre'}`, 100),
           description: cut(s.gear || s.role, 100),
-          emoji: { name: who ? '🔴' : '🟢' },
+          emoji: s.emoji ? { id: s.emoji.id, name: s.emoji.name } : { name: who ? '🔴' : '🟢' },
         };
       }),
     }],
@@ -153,13 +161,16 @@ async function handle(it) {
   const update = (state) => ({ type: 7, data: render(state) });
 
   if (id.startsWith('pick:')) {
-    const key = slotKey(id.split(':')[1], it.data.values[0]);
+    const p = Number(id.split(':')[1]);
+    const key = slotKey(p, it.data.values[0]);
     const { state, err } = await mutate(msgId, s => {
       if (s.closed) return 'Las inscripciones están cerradas.';
       const taken = s.slots[key];
       if (taken && taken.id !== user.id) return `Ese puesto ya lo tiene ${taken.name}. Elige otro.`;
       const prev = findUser(s, user.id);
       if (prev) delete s.slots[prev];
+      // Comprobado después de quitar su puesto anterior: nadie puede pasar de la Party 1 a la 2 dejando un hueco.
+      if (!isOpen(s, p)) return `Primero hay que llenar la ${COMP.parties[p - 1].name} (${countIn(s, p - 1)}/${COMP.parties[p - 1].slots.length}).`;
       s.slots[key] = { id: user.id, name };
       return null;
     });
