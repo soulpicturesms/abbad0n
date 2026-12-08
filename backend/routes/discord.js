@@ -205,8 +205,27 @@ async function handle(it) {
   return reply('Acción desconocida.');
 }
 
-router.post('/interactions', express.raw({ type: '*/*', limit: '1mb' }), async (req, res) => {
-  const raw = Buffer.isBuffer(req.body) ? req.body : Buffer.from(typeof req.body === 'string' ? req.body : JSON.stringify(req.body || {}));
+// Bytes exactos del cuerpo (la firma se calcula sobre ellos). En Vercel el runtime ya leyó el
+// stream y lo re-emite solo por los eventos data/end (req.readable queda en false), por eso
+// no sirve express.raw: leemos los eventos a mano, con un tope de tiempo por si no llegan.
+function readRaw(req) {
+  return new Promise((resolve) => {
+    const chunks = [];
+    const timer = setTimeout(() => resolve(null), 2000);
+    req.on('data', c => chunks.push(Buffer.from(c)));
+    req.on('end', () => { clearTimeout(timer); resolve(Buffer.concat(chunks)); });
+    req.on('error', () => { clearTimeout(timer); resolve(null); });
+  });
+}
+
+// Diagnóstico sin secretos: qué variables ve el servidor.
+router.get('/health', (req, res) => res.json({
+  publicKey: !!process.env.DISCORD_PUBLIC_KEY, botToken: !!process.env.DISCORD_BOT_TOKEN, appId: !!process.env.DISCORD_APP_ID,
+}));
+
+router.post('/interactions', async (req, res) => {
+  const raw = await readRaw(req);
+  if (!raw) return res.status(400).send('no body');
   if (!verify(raw, req.get('x-signature-ed25519'), req.get('x-signature-timestamp'))) return res.status(401).send('bad signature');
   let it;
   try { it = JSON.parse(raw.toString('utf8')); } catch { return res.status(400).send('bad json'); }
