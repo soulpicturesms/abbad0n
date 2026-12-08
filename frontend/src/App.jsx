@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { SocketProvider } from './context/SocketContext';
 import Navbar from './components/Navbar';
 import IntroSplash from './components/IntroSplash';
+import Lightning from './components/Lightning';
 import Home from './pages/Home';
 import Login from './pages/Login';
 import Register from './pages/Register';
@@ -14,12 +15,6 @@ import Admin from './pages/Admin';
 import Profile from './pages/Profile';
 import Killboard from './pages/Killboard';
 import BattleDetail from './pages/BattleDetail';
-import Ruleta from './pages/Ruleta';
-import Casino from './pages/Casino';
-import Apuestas from './pages/Apuestas';
-import Games from './pages/Games';
-import Meteoros from './pages/Meteoros';
-import RuletaRusa from './pages/RuletaRusa';
 
 function PendingScreen() {
   const { logout } = useAuth();
@@ -58,6 +53,7 @@ function AppRoutes() {
   const { user } = useAuth();
   return (
     <>
+      <Lightning />
       <IntroSplash />
       <Navbar />
       <Routes>
@@ -71,14 +67,12 @@ function AppRoutes() {
         <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
         <Route path="/killboard" element={<Killboard />} />
         <Route path="/killboard/battles/:id" element={<BattleDetail />} />
-        <Route path="/ruleta" element={<Ruleta />} />
-        <Route path="/casino" element={<ProtectedRoute><Casino /></ProtectedRoute>} />
-        <Route path="/apuestas" element={<Apuestas />} />
-        <Route path="/juegos" element={<Games />} />
-        <Route path="/meteoros" element={<Meteoros />} />
-        <Route path="/ruleta-rusa" element={<RuletaRusa />} />
+        {/* Casino, juegos y apuestas ocultos: redirigen al inicio */}
+        {['/ruleta', '/casino', '/apuestas', '/juegos', '/meteoros', '/ruleta-rusa'].map(p => (
+          <Route key={p} path={p} element={<Navigate to="/" replace />} />
+        ))}
       </Routes>
-      <footer style={{ borderTop: '1px solid #1e1e30', padding: '20px', textAlign: 'center', color: '#4a4a6a', fontSize: '0.82rem', fontFamily: 'Rajdhani', letterSpacing: '0.05em' }}>
+      <footer style={{ borderTop: '1px solid rgba(0,170,255,0.18)', background: '#000', padding: '20px', textAlign: 'center', color: '#4a4a6a', fontSize: '0.82rem', fontFamily: 'Rajdhani', letterSpacing: '0.05em' }}>
         ABBAD0N © 2026
       </footer>
     </>

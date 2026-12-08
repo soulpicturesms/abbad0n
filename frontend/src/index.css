@@ -1,13 +1,13 @@
 :root {
-  --bg-primary: #040406;
-  --bg-secondary: #0a0a0f;
-  --bg-card: #0f0f15;
-  --bg-card-hover: #15151e;
-  --border: #1b1d2a;
-  --border-accent: #00d4ff33;
+  --bg-primary: #000000;
+  --bg-secondary: #05060a;
+  --bg-card: rgba(6, 8, 14, 0.92);
+  --bg-card-hover: #0b0e18;
+  --border: #13203a;
+  --border-accent: #00b4ff66;
   --accent: #00d4ff;
   --accent-dim: #0099bb;
-  --accent-glow: rgba(0, 212, 255, 0.15);
+  --accent-glow: rgba(0, 170, 255, 0.22);
   --accent2: #0066ff;
   --text: #e0e0f0;
   --text-muted: #6a6a8a;
@@ -28,8 +28,9 @@ html { scroll-behavior: smooth; }
 body {
   font-family: 'Exo 2', sans-serif;
   background:
-    radial-gradient(ellipse 60% 40% at 12% -5%, rgba(0, 140, 255, 0.10), transparent 70%),
-    radial-gradient(ellipse 50% 35% at 95% 110%, rgba(0, 212, 255, 0.07), transparent 70%),
+    radial-gradient(ellipse 45% 35% at 8% -5%, rgba(0, 120, 255, 0.16), transparent 70%),
+    radial-gradient(ellipse 40% 30% at 92% -5%, rgba(0, 200, 255, 0.10), transparent 70%),
+    radial-gradient(ellipse 60% 30% at 50% 110%, rgba(0, 90, 255, 0.10), transparent 70%),
     var(--bg-primary);
   background-attachment: fixed;
   color: var(--text);
@@ -60,9 +61,11 @@ a:hover { color: white; }
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 24px;
+  position: relative;
+  box-shadow: inset 0 1px 0 rgba(0, 180, 255, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.6);
   transition: border-color 0.2s, box-shadow 0.2s;
 }
-.card:hover { border-color: var(--border-accent); box-shadow: 0 0 20px var(--accent-glow); }
+.card:hover { border-color: var(--border-accent); box-shadow: inset 0 1px 0 rgba(0, 200, 255, 0.18), 0 0 24px var(--accent-glow), 0 0 2px #00b4ff; }
 .card-title {
   font-family: 'Rajdhani', sans-serif;
   font-size: 1.2rem;
@@ -683,4 +686,31 @@ tbody tr:last-child td { border-bottom: none; }
     width: 100%;
     max-width: 100%;
   }
+}
+
+/* ── ABBAD0N storm look ── */
+.hero-storm {
+  background:
+    linear-gradient(to bottom, rgba(0,0,0,0.2), rgba(0,0,0,0.85)),
+    repeating-linear-gradient(115deg, transparent 0 120px, rgba(0,150,255,0.025) 120px 122px);
+}
+.hero-storm::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, #00b4ff, #7fe3ff, #00b4ff, transparent);
+  box-shadow: 0 0 18px #00a0ff, 0 0 40px rgba(0,140,255,0.6);
+  animation: stormLine 4s ease-in-out infinite;
+}
+@keyframes stormLine { 0%,100% { opacity: 0.45; } 48% { opacity: 0.5; } 50% { opacity: 1; } 53% { opacity: 0.6; } 55% { opacity: 1; } }
+@keyframes logoCharge {
+  0%, 100% { filter: drop-shadow(0 0 22px rgba(0,180,255,0.35)); }
+  46% { filter: drop-shadow(0 0 26px rgba(0,180,255,0.45)); }
+  48% { filter: drop-shadow(0 0 48px rgba(120,220,255,0.95)) brightness(1.25); }
+  50% { filter: drop-shadow(0 0 26px rgba(0,180,255,0.45)); }
+  52% { filter: drop-shadow(0 0 40px rgba(120,220,255,0.8)) brightness(1.15); }
+}
+.section-header .accent-line { box-shadow: 0 0 10px rgba(0,180,255,0.6); }
+.tab.active { text-shadow: 0 0 10px rgba(0,200,255,0.6); }
+thead th { border-bottom-color: rgba(0,170,255,0.3) !important; }
+@media (prefers-reduced-motion: reduce) {
+  .hero-storm::after, [style*="logoCharge"] { animation: none !important; }
 }

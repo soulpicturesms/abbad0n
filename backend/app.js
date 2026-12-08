@@ -4,6 +4,8 @@ const cors = require('cors');
 const app = express();
 
 app.use(cors({ origin: '*', credentials: true }));
+// Discord necesita el cuerpo crudo para verificar la firma: va antes de express.json()
+app.use('/api/discord',   require('./routes/discord'));
 app.use(express.json());
 
 app.use('/api/auth',      require('./routes/auth'));

@@ -1,0 +1,214 @@
+{
+ "parties": [
+  {
+   "name": "Party 1",
+   "slots": [
+    {
+     "role": "Tank",
+     "weapon": "Caller · Maza 1M",
+     "gear": "Invocanieblas + soldado + juez + guardatumbas/valor"
+    },
+    {
+     "role": "Tank",
+     "weapon": "Maza íncubo",
+     "gear": "Aegis + asesino + real + guardatumbas"
+    },
+    {
+     "role": "Tank",
+     "weapon": "Maza 1M",
+     "gear": "Malicioso + tenacidad + juez + guardatumbas"
+    },
+    {
+     "role": "Tank",
+     "weapon": "Martillo largo",
+     "gear": "Soldado + juez + guardatumbas"
+    },
+    {
+     "role": "Tank",
+     "weapon": "Martillo 1M",
+     "gear": "Malicioso + vándalo + juez + guardatumbas"
+    },
+    {
+     "role": "Support",
+     "weapon": "Carámbano",
+     "gear": "Asesino + demonio + guardatumbas"
+    },
+    {
+     "role": "Support",
+     "weapon": "Juradores",
+     "gear": "Asesino + demonio + guardatumbas"
+    },
+    {
+     "role": "Support",
+     "weapon": "Invocador oscuro",
+     "gear": "Asesino + real + guardatumbas"
+    },
+    {
+     "role": "Support",
+     "weapon": "Maldición de vida",
+     "gear": "Asesino + demonio + guardatumbas"
+    },
+    {
+     "role": "Healer",
+     "weapon": "Santificador",
+     "gear": "Cualquier capucha con Limpiar + juez + llama azul"
+    },
+    {
+     "role": "Healer",
+     "weapon": "Santificador",
+     "gear": "Casco caballero + juez + incensario"
+    },
+    {
+     "role": "Healer",
+     "weapon": "Santificador",
+     "gear": "Casco caballero + juez + incensario"
+    },
+    {
+     "role": "Healer",
+     "weapon": "Infortunio",
+     "gear": "Asesino + real + mercenario/reales"
+    },
+    {
+     "role": "Melee",
+     "weapon": "Romperreinos",
+     "gear": "Clérigo + real + acechador"
+    },
+    {
+     "role": "Melee",
+     "weapon": "Guanteletes de púas",
+     "gear": "Caminanieblas + tenacidad + acechador"
+    },
+    {
+     "role": "Melee",
+     "weapon": "Guadaña infernal",
+     "gear": "Soldado + vándalo + guardatumbas"
+    },
+    {
+     "role": "Melee",
+     "weapon": "Gran hacha",
+     "gear": "Clérigo + soldado + guardatumbas"
+    },
+    {
+     "role": "Melee",
+     "weapon": "Gran hacha",
+     "gear": "Clérigo + soldado + guardatumbas"
+    },
+    {
+     "role": "Melee",
+     "weapon": "Gran hacha",
+     "gear": "Clérigo + soldado + guardatumbas"
+    },
+    {
+     "role": "Melee",
+     "weapon": "Colmillo demoníaco",
+     "gear": "Clérigo + vándalo + guardatumbas"
+    }
+   ]
+  },
+  {
+   "name": "Party 2",
+   "slots": [
+    {
+     "role": "Tank",
+     "weapon": "Maza de Camlann",
+     "gear": "Soldado + guardián + reales"
+    },
+    {
+     "role": "Tank",
+     "weapon": "Martillo relámpago",
+     "gear": "Juez + guardián + guardatumbas"
+    },
+    {
+     "role": "Tank",
+     "weapon": "Maza pesada",
+     "gear": "Vándalo + guardián + reales"
+    },
+    {
+     "role": "Tank",
+     "weapon": "Bastón de equilibrio",
+     "gear": "Vándalo + crepuscular + reales"
+    },
+    {
+     "role": "Tank",
+     "weapon": "Monarca de la tormenta",
+     "gear": "Malicioso + vándalo + real + reales"
+    },
+    {
+     "role": "Support",
+     "weapon": "Gran arcano / Arcano 1M",
+     "gear": "Asesino + demonio + reales"
+    },
+    {
+     "role": "Support",
+     "weapon": "Juradores",
+     "gear": "Asesino + demonio + guardatumbas"
+    },
+    {
+     "role": "Support",
+     "weapon": "Juradores",
+     "gear": "Asesino + demonio + guardatumbas"
+    },
+    {
+     "role": "Support",
+     "weapon": "Bastón putrefacto",
+     "gear": "Asesino + real + guardatumbas"
+    },
+    {
+     "role": "Support",
+     "weapon": "Bastón enraizado",
+     "gear": "Asesino + juez + guardatumbas"
+    },
+    {
+     "role": "Healer",
+     "weapon": "Bastón exaltado",
+     "gear": "Asesino + juez + reales"
+    },
+    {
+     "role": "Healer",
+     "weapon": "Santificador",
+     "gear": "Cualquier capucha con Limpiar + juez + llama azul"
+    },
+    {
+     "role": "Healer",
+     "weapon": "Santificador",
+     "gear": "Casco caballero + juez + incensario"
+    },
+    {
+     "role": "Healer",
+     "weapon": "Santificador",
+     "gear": "Casco caballero + juez + incensario"
+    },
+    {
+     "role": "Melee",
+     "weapon": "Zarpas osunas",
+     "gear": "Asesino + tenacidad + acechador"
+    },
+    {
+     "role": "Melee",
+     "weapon": "Dos galatinas",
+     "gear": "Asesino + soldado + acechador"
+    },
+    {
+     "role": "Melee",
+     "weapon": "Dos galatinas",
+     "gear": "Asesino + soldado + acechador"
+    },
+    {
+     "role": "Melee",
+     "weapon": "Dos galatinas",
+     "gear": "Asesino + soldado + acechador"
+    },
+    {
+     "role": "Melee",
+     "weapon": "Dos galatinas",
+     "gear": "Asesino + soldado + acechador"
+    },
+    {
+     "role": "Melee",
+     "weapon": "Portadora del alba",
+     "gear": "Asesino + vándalo + guardatumbas"
+    }
+   ]
+  }
+ ]
+}

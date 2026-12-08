@@ -488,8 +488,8 @@ export default function Home() {
   return (
     <div>
       {/* Hero */}
-      <div style={{ background: 'linear-gradient(to bottom, #0a0a12, #08080e)', borderBottom: '1px solid #1e1e30', position: 'relative', overflow: 'hidden' }}>
-        <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at 50% 0%, rgba(0, 212, 255,0.08) 0%, transparent 60%)', pointerEvents: 'none' }} />
+      <div className="hero-storm" style={{ borderBottom: '1px solid rgba(0,170,255,0.25)', position: 'relative', overflow: 'hidden' }}>
+        <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at 50% 30%, rgba(0, 140, 255,0.16) 0%, transparent 60%)', pointerEvents: 'none' }} />
         <div className={banners.length > 0 ? 'hero-layout' : ''} style={{ position: 'relative', maxWidth: 1400, margin: '0 auto', padding: '40px 20px' }}>
 
           {/* Left slideshow */}
@@ -501,7 +501,7 @@ export default function Home() {
 
           {/* Center hero */}
           <div style={{ textAlign: 'center', minWidth: 0 }}>
-            <img src="/logo-abbad0n-1000.png" alt="ABBAD0N" style={{ height: 'clamp(170px, 24vw, 250px)', width: 'auto', display: 'block', margin: '0 auto', filter: 'drop-shadow(0 0 28px rgba(0, 212, 255,0.35))' }}
+            <img src="/logo-abbad0n-1000.png" alt="ABBAD0N" style={{ height: 'clamp(170px, 24vw, 250px)', width: 'auto', display: 'block', margin: '0 auto', filter: 'drop-shadow(0 0 28px rgba(0, 212, 255,0.45))', animation: 'logoCharge 6s ease-in-out infinite' }}
               onError={e => { e.target.style.display = 'none'; }} />
             <div style={{ fontFamily: 'Rajdhani', fontSize: 'clamp(2.6rem, 7vw, 4.4rem)', fontWeight: 700, color: 'white', letterSpacing: '0.14em', lineHeight: 1, marginTop: 14, textShadow: '0 0 24px rgba(0, 212, 255,0.35)' }}>
               ABBAD<span style={{ color: '#00d4ff' }}>0</span>N
@@ -536,9 +536,6 @@ export default function Home() {
         <div className="home-grid">
           {/* Main column */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-
-            {/* Giveaway */}
-            <GiveawayWidget />
 
             {/* News */}
             <div>

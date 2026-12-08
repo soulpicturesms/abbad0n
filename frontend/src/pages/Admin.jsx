@@ -258,7 +258,6 @@ export default function Admin() {
     { id: 'blacklist', label: '🚫 Blacklist' },
     { id: 'credits', label: creditFilter === 'pending' && pendingCredits > 0 ? `💳 Créditos (${pendingCredits})` : '💳 Créditos' },
     { id: 'rankings', label: '📄 Rankings TXT' },
-    { id: 'giveaway', label: '🎰 Sorteos' },
     { id: 'media', label: '🖼️ Premios Semanales' },
     { id: 'banners', label: '🎨 Slideshow' },
     { id: 'albion-stats', label: '📈 Stats Albion' },

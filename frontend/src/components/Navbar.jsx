@@ -29,10 +29,6 @@ export default function Navbar() {
     { to: '/members', label: 'Miembros' },
     { to: '/builds', label: 'Builds' },
     { to: '/killboard', label: 'Killboard' },
-    { to: '/ruleta', label: 'Ruleta' },
-    { to: '/juegos', label: '🎮 Juegos' },
-    { to: '/apuestas', label: '🎲 Apuestas' },
-    { to: '/casino', label: '🎰 Casino', auth: true },
     { to: '/reequip', label: 'Reequipo', auth: true },
     { to: '/admin', label: 'Admin', admin: true },
   ];
@@ -77,12 +73,13 @@ export default function Navbar() {
 
   return (
     <nav style={{
-      background: 'linear-gradient(to bottom, #0a0a12, #0f0f1a)',
-      borderBottom: '1px solid #1e1e30',
+      background: 'rgba(0,0,0,0.88)',
+      backdropFilter: 'blur(8px)',
+      borderBottom: '1px solid rgba(0,170,255,0.35)',
       position: 'sticky',
       top: 0,
       zIndex: 100,
-      boxShadow: '0 2px 20px rgba(0,0,0,0.5)'
+      boxShadow: '0 1px 0 rgba(0,212,255,0.15), 0 4px 30px rgba(0,120,255,0.18)'
     }}>
       <div style={{ maxWidth: 1200, margin: '0 auto', padding: '0 20px', display: 'flex', alignItems: 'center', height: 70, gap: 24 }}>
         {/* Logo */}
