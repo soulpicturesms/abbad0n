@@ -65,6 +65,36 @@ const countIn = (state, p) => COMP.parties[p].slots.filter((_, i) => state.slots
 // La Party N solo se abre cuando todas las anteriores están llenas.
 const isOpen = (state, p) => COMP.parties.slice(0, p).every((party, q) => countIn(state, q) >= party.slots.length);
 
+// ── Datos del evento (tipo, hora, salida) ──────────────────────────
+const TIPO = { reequip: 'Reequipable', split: 'Loot split' };
+const SALIDA = { ciudad: 'Ciudad', ho: 'HO' };
+// "23" → "23:00", "9.30" → "09:30"; lo demás se deja como lo escribieron.
+function normHora(h) {
+  const m = String(h).trim().match(/^(\d{1,2})(?:[:.h](\d{2}))?\s*(?:utc)?$/i);
+  if (!m || +m[1] > 23 || +(m[2] || 0) > 59) return String(h).trim().slice(0, 20);
+  return `${m[1].padStart(2, '0')}:${m[2] || '00'}`;
+}
+// Próxima vez que sea esa hora UTC (para que Discord la muestre en la hora local de cada uno).
+function nextUnix(hora) {
+  const m = /^(\d{2}):(\d{2})$/.exec(hora || '');
+  if (!m) return null;
+  const now = new Date();
+  const t = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), +m[1], +m[2]);
+  return Math.floor((t < now.getTime() - 3 * 3600e3 ? t + 864e5 : t) / 1000);
+}
+function infoLine(state) {
+  const parts = [];
+  if (state.tier) parts.push(`⚔️ **${state.tier}**`);
+  if (state.tipo) parts.push(`${state.tipo === 'reequip' ? '🛡️' : '💰'} **${TIPO[state.tipo] || state.tipo}**`);
+  if (state.hora) {
+    const ts = nextUnix(state.hora);
+    parts.push(`🕒 **${state.hora} UTC**${ts ? ` · tu hora: <t:${ts}:t> (<t:${ts}:R>)` : ''}`);
+  }
+  if (state.salida) parts.push(`📍 Salimos desde **${SALIDA[state.salida] || state.salida}**`);
+  return parts.join('   ');
+}
+const infoImage = s => [s.tier, s.hora && `${s.hora} UTC`, TIPO[s.tipo], s.salida && `SALIDA: ${SALIDA[s.salida]}`].filter(Boolean).join('  ·  ');
+
 // Mensaje con "Components V2": por cada party un recuadro con la imagen generada (con los nombres
 // ya puestos) a lo ancho y su menú debajo. La URL lleva ?v= para que Discord no use la imagen vieja.
 const IS_V2 = 1 << 15;
@@ -90,7 +120,7 @@ function render(state, msgId) {
       }),
     }],
   }));
-  const components = [{ type: 10, content: `## ⚡ ${state.title || 'ABBAD0N · Composición ZvZ'}` }];
+  const components = [{ type: 10, content: `## ⚡ ${state.title || 'ABBAD0N · Composición ZvZ'}${infoLine(state) ? '\n' + infoLine(state) : ''}` }];
   COMP.parties.forEach((party, p) => {
     const url = msgId ? `${BASE_URL}/api/discord/img/${msgId}/${p}.jpg?v=${v}` : party.image;
     components.push({
@@ -137,8 +167,11 @@ async function handle(it) {
   // /party [titulo]
   if (it.type === 2 && it.data.name === 'party') {
     if (!isOfficer(it.member)) return reply(NOT_OFFICER);
-    const title = it.data.options?.find(o => o.name === 'titulo')?.value?.slice(0, 120) || '';
-    const state = { title, closed: false, slots: {} };
+    const opt = n => it.data.options?.find(o => o.name === n)?.value || '';
+    const state = {
+      title: opt('titulo').slice(0, 100), tipo: opt('tipo'), hora: normHora(opt('hora_utc')), salida: opt('salida'), tier: opt('tier'),
+      closed: false, slots: {},
+    };
     const msg = await bot('POST', `/channels/${it.channel_id}/messages`, render(state, null));
     // Ya con el id del mensaje, la imagen puede apuntar a su estado (guardado antes de que Discord la pida).
     await save(msg.id, state, null);
@@ -246,7 +279,7 @@ router.get('/img/:msgId/:p.jpg', async (req, res) => {
     const cur = await load(req.params.msgId);
     if (!cur) return res.status(404).end();
     const { renderParty } = require('../discord/image');
-    const jpg = await renderParty(p, cur.state.slots, { title: cur.state.title, closed: cur.state.closed, locked: !isOpen(cur.state, p) });
+    const jpg = await renderParty(p, cur.state.slots, { title: cur.state.title, info: infoImage(cur.state), tier: cur.state.tier, closed: cur.state.closed, locked: !isOpen(cur.state, p) });
     res.set('Content-Type', 'image/jpeg').set('Cache-Control', 'public, max-age=31536000, immutable').send(jpg);
   } catch (e) {
     console.error('discord img:', e);

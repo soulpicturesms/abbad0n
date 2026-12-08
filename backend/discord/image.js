@@ -38,6 +38,8 @@ const W = 1400, HEAD = 128, ROW = 86, GAP = 24, PAD = 32, LEG = 70;
 /** @param p índice de party  @param slots { "p-i": {name} }  @param opts { title, closed, locked } */
 async function renderParty(p, slots, opts = {}) {
   const party = COMP.parties[p];
+  // Equipo en el tier elegido (los íconos guardados son T8_; T7_ también está en assets/icons).
+  const gear = id => icon(opts.tier === 'T7' ? id.replace(/^T8_/, 'T7_') : id);
   const perCol = Math.ceil(party.slots.length / 2);
   const H = HEAD + perCol * ROW + 20 + LEG;
   const cv = createCanvas(W, H), ctx = cv.getContext('2d');
@@ -61,7 +63,13 @@ async function renderParty(p, slots, opts = {}) {
   ctx.fillStyle = '#00d4ff'; ctx.fillText('0', x, 70); x += ctx.measureText('0').width;
   ctx.fillStyle = '#fff'; ctx.fillText('N', x, 70);
   ctx.fillStyle = '#6f9fcf'; ctx.font = '600 22px RajS';
-  ctx.fillText(fit(ctx, (opts.title ? opts.title.toUpperCase() + '  ·  ' : '') + 'COMPOSICIÓN ZVZ', 640), PAD + 102, 104);
+  // Subtítulo: título del evento (azul) + hora · tipo · salida (amarillo)
+  const sub = fit(ctx, (opts.title || 'Composición ZvZ').toUpperCase(), 640);
+  ctx.fillText(sub, PAD + 102, 104);
+  if (opts.info) {
+    const sx = PAD + 102 + ctx.measureText(sub + '  ·  ').width;
+    ctx.fillStyle = '#ffc845'; ctx.fillText(fit(ctx, opts.info.toUpperCase(), 820 - sx), sx, 104);
+  }
 
   const taken = party.slots.filter((_, i) => slots[`${p}-${i}`]).length;
   ctx.textAlign = 'right';
@@ -86,7 +94,7 @@ async function renderParty(p, slots, opts = {}) {
 
     ctx.fillStyle = '#5d7aa0'; ctx.font = '700 26px RajB'; ctx.textAlign = 'center';
     ctx.fillText(String(i + 1), cx + 30, cy + ROW / 2 + 9); ctx.textAlign = 'left';
-    ctx.drawImage(await icon(s.icon), cx + 50, cy + 10, 64, 64);
+    ctx.drawImage(await gear(s.icon), cx + 50, cy + 10, 64, 64);
 
     const tx = cx + 122;
     ctx.fillStyle = role.c; ctx.font = '700 15px RajB'; ctx.fillText(role.es, tx, cy + 28);
@@ -98,7 +106,7 @@ async function renderParty(p, slots, opts = {}) {
       const alts = Array.isArray(it) ? it : [it];
       for (let k = 0; k < alts.length; k++) {
         if (k) { ctx.fillStyle = '#5d7aa0'; ctx.font = '600 16px RajS'; ctx.fillText('/', gx, cy + 64); gx += 9; }
-        ctx.drawImage(await icon(alts[k]), gx, cy + 38, 34, 34); gx += 35;
+        ctx.drawImage(await gear(alts[k]), gx, cy + 38, 34, 34); gx += 35;
       }
       gx += 3;
     }
@@ -120,7 +128,7 @@ async function renderParty(p, slots, opts = {}) {
   // Leyenda: comida por rol + poción + capa
   const ly = H - LEG + 10;
   const legend = [...Object.entries(FOOD_ES).map(([r, f]) => [COMP.food[r][0], ROLE[r].es, ROLE[r].c, f]),
-    ['T7_POTION_REVIVE', 'TODOS', '#fff', 'Gigantismo T7'], [COMP.cape, 'TODOS', '#fff', 'Capa contrabandista']];
+    ['T7_POTION_REVIVE', 'TODOS', '#fff', 'Gigantismo T7'], [(opts.tier === 'T7' ? COMP.cape.replace(/^T8_/, 'T7_') : COMP.cape), 'TODOS', '#fff', 'Capa contrabandista']];
   const lw = (W - PAD * 2) / legend.length;
   for (let k = 0; k < legend.length; k++) {
     const [id, tag, c, txt] = legend[k], lx = PAD + k * lw;
