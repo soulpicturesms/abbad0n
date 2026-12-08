@@ -11,7 +11,6 @@ const COMP = require('../discord/partyComp.json');
 const router = express.Router();
 const API = 'https://discord.com/api/v10';
 const KEY = id => `discord_party:${id}`;
-const ROLE_ICON = { Tank: '🛡️', Support: '✨', Healer: '💚', Melee: '⚔️' };
 const ROLE_COLOR = [0x00aaff, 0xff8a50];
 const PERM_ADMIN = 1n << 3n, PERM_MANAGE_GUILD = 1n << 5n;
 const EPHEMERAL = 64;
@@ -65,24 +64,15 @@ const findUser = (state, uid) => Object.keys(state.slots).find(k => state.slots[
 const countIn = (state, p) => COMP.parties[p].slots.filter((_, i) => state.slots[slotKey(p, i)]).length;
 // La Party N solo se abre cuando todas las anteriores están llenas.
 const isOpen = (state, p) => COMP.parties.slice(0, p).every((party, q) => countIn(state, q) >= party.slots.length);
-const wIcon = s => (s.emoji ? `<:${s.emoji.name}:${s.emoji.id}>` : '');
 
-function render(state) {
-  const embeds = COMP.parties.map((party, p) => {
-    const taken = countIn(state, p);
-    const lines = party.slots.map((s, i) => {
-      const who = state.slots[slotKey(p, i)];
-      return `\`${String(i + 1).padStart(2)}\` ${ROLE_ICON[s.role] || '•'}${wIcon(s)} **${s.weapon}** — ${who ? `<@${who.id}>` : '*libre*'}`;
-    });
-    const embed = { title: `${party.name} · ${taken}/${party.slots.length}`, color: ROLE_COLOR[p], description: lines.join('\n') };
-    if (party.image) embed.image = { url: party.image };
-    return embed;
-  });
-  embeds[embeds.length - 1].footer = {
-    text: (state.closed ? '🔒 Inscripciones cerradas' : 'Elige tu puesto en los menús') + ' · Todos con capa de contrabandista',
-  };
+// Mensaje con "Components V2": por cada party un recuadro con la imagen generada (con los nombres
+// ya puestos) a lo ancho y su menú debajo. La URL lleva ?v= para que Discord no use la imagen vieja.
+const IS_V2 = 1 << 15;
+const BASE_URL = process.env.PUBLIC_URL || 'https://abbad0n.vercel.app';
 
-  const components = COMP.parties.map((party, p) => ({
+function render(state, msgId) {
+  const v = Date.now().toString(36);
+  const selects = COMP.parties.map((party, p) => ({
     type: 1,
     components: [{
       type: 3, custom_id: `pick:${p}`, disabled: !!state.closed || !isOpen(state, p),
@@ -100,6 +90,17 @@ function render(state) {
       }),
     }],
   }));
+  const components = [{ type: 10, content: `## ⚡ ${state.title || 'ABBAD0N · Composición ZvZ'}` }];
+  COMP.parties.forEach((party, p) => {
+    const url = msgId ? `${BASE_URL}/api/discord/img/${msgId}/${p}.jpg?v=${v}` : party.image;
+    components.push({
+      type: 17, accent_color: ROLE_COLOR[p],
+      components: [
+        { type: 12, items: [{ media: { url }, description: `${party.name} · ${countIn(state, p)}/${party.slots.length}` }] },
+        selects[p],
+      ],
+    });
+  });
   components.push({
     type: 1,
     components: [
@@ -109,7 +110,7 @@ function render(state) {
       { type: 2, style: 2, custom_id: 'reset', label: 'Vaciar todo' },
     ],
   });
-  return { content: state.title ? `## ⚡ ${state.title}` : '## ⚡ ABBAD0N · Composición ZvZ', embeds, components, allowed_mentions: { parse: [] } };
+  return { flags: IS_V2, components, allowed_mentions: { parse: [] } };
 }
 
 async function bot(method, path, body) {
@@ -138,8 +139,10 @@ async function handle(it) {
     if (!isOfficer(it.member)) return reply(NOT_OFFICER);
     const title = it.data.options?.find(o => o.name === 'titulo')?.value?.slice(0, 120) || '';
     const state = { title, closed: false, slots: {} };
-    const msg = await bot('POST', `/channels/${it.channel_id}/messages`, render(state));
+    const msg = await bot('POST', `/channels/${it.channel_id}/messages`, render(state, null));
+    // Ya con el id del mensaje, la imagen puede apuntar a su estado (guardado antes de que Discord la pida).
     await save(msg.id, state, null);
+    await bot('PATCH', `/channels/${it.channel_id}/messages/${msg.id}`, render(state, msg.id));
     return reply('Party publicada ✅');
   }
 
@@ -153,12 +156,13 @@ async function handle(it) {
     const target = it.data.values[0];
     const { state, err } = await mutate(msgId, s => { if (!s.slots[target]) return 'Ese puesto ya estaba libre.'; delete s.slots[target]; return null; });
     if (err) return { type: 7, data: { content: err, components: [] } };
-    await bot('PATCH', `/channels/${it.channel_id}/messages/${msgId}`, render(state));
+    await bot('PATCH', `/channels/${it.channel_id}/messages/${msgId}`, render(state, msgId));
     return { type: 7, data: { content: 'Quitado ✅', components: [] } };
   }
 
   const msgId = it.message.id;
-  const update = (state) => ({ type: 7, data: render(state) });
+  const update = (state) => ({ type: 7, data: render(state, msgId) });
+  if (!(it.message.flags & IS_V2)) return reply('Este mensaje es de la versión anterior del bot. Publica uno nuevo con /party.');
 
   if (id.startsWith('pick:')) {
     const p = Number(id.split(':')[1]);
@@ -233,6 +237,22 @@ function readRaw(req) {
 router.get('/health', (req, res) => res.json({
   publicKey: !!process.env.DISCORD_PUBLIC_KEY, botToken: !!process.env.DISCORD_BOT_TOKEN, appId: !!process.env.DISCORD_APP_ID,
 }));
+
+// Imagen de una party con los apuntados: /api/discord/img/<messageId>/<party>.jpg?v=...
+router.get('/img/:msgId/:p.jpg', async (req, res) => {
+  try {
+    const p = Number(req.params.p);
+    if (!/^\d{5,25}$/.test(req.params.msgId) || !COMP.parties[p]) return res.status(404).end();
+    const cur = await load(req.params.msgId);
+    if (!cur) return res.status(404).end();
+    const { renderParty } = require('../discord/image');
+    const jpg = await renderParty(p, cur.state.slots, { title: cur.state.title, closed: cur.state.closed, locked: !isOpen(cur.state, p) });
+    res.set('Content-Type', 'image/jpeg').set('Cache-Control', 'public, max-age=31536000, immutable').send(jpg);
+  } catch (e) {
+    console.error('discord img:', e);
+    res.status(500).end();
+  }
+});
 
 router.post('/interactions', async (req, res) => {
   const raw = await readRaw(req);

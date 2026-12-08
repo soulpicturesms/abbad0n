@@ -10,7 +10,17 @@
      "emoji": {
       "name": "w_main_mace",
       "id": "1579894287791951936"
-     }
+     },
+     "icon": "T8_MAIN_MACE",
+     "items": [
+      "T8_OFF_HORN_KEEPER",
+      "T8_HEAD_PLATE_SET1",
+      "T8_ARMOR_PLATE_KEEPER",
+      [
+       "T8_SHOES_PLATE_UNDEAD",
+       "T8_SHOES_PLATE_AVALON"
+      ]
+     ]
     },
     {
      "role": "Tank",
@@ -19,7 +29,14 @@
      "emoji": {
       "name": "w_main_mace_hell",
       "id": "1579894289754890260"
-     }
+     },
+     "icon": "T8_MAIN_MACE_HELL",
+     "items": [
+      "T8_OFF_SHIELD_AVALON",
+      "T8_HEAD_LEATHER_SET3",
+      "T8_ARMOR_PLATE_ROYAL",
+      "T8_SHOES_PLATE_UNDEAD"
+     ]
     },
     {
      "role": "Tank",
@@ -28,7 +45,14 @@
      "emoji": {
       "name": "w_main_mace",
       "id": "1579894287791951936"
-     }
+     },
+     "icon": "T8_MAIN_MACE",
+     "items": [
+      "T8_OFF_JESTERCANE_HELL",
+      "T8_HEAD_LEATHER_AVALON",
+      "T8_ARMOR_PLATE_KEEPER",
+      "T8_SHOES_PLATE_UNDEAD"
+     ]
     },
     {
      "role": "Tank",
@@ -37,7 +61,13 @@
      "emoji": {
       "name": "w_2h_polehammer",
       "id": "1579894291751248033"
-     }
+     },
+     "icon": "T8_2H_POLEHAMMER",
+     "items": [
+      "T8_HEAD_PLATE_SET1",
+      "T8_ARMOR_PLATE_KEEPER",
+      "T8_SHOES_PLATE_UNDEAD"
+     ]
     },
     {
      "role": "Tank",
@@ -46,7 +76,14 @@
      "emoji": {
       "name": "w_main_hammer",
       "id": "1579894293374435348"
-     }
+     },
+     "icon": "T8_MAIN_HAMMER",
+     "items": [
+      "T8_OFF_JESTERCANE_HELL",
+      "T8_HEAD_LEATHER_HELL",
+      "T8_ARMOR_PLATE_KEEPER",
+      "T8_SHOES_PLATE_UNDEAD"
+     ]
     },
     {
      "role": "Support",
@@ -55,7 +92,13 @@
      "emoji": {
       "name": "w_2h_icegauntlets_hell",
       "id": "1579894295366733975"
-     }
+     },
+     "icon": "T8_2H_ICEGAUNTLETS_HELL",
+     "items": [
+      "T8_HEAD_LEATHER_SET3",
+      "T8_ARMOR_PLATE_HELL",
+      "T8_SHOES_PLATE_UNDEAD"
+     ]
     },
     {
      "role": "Support",
@@ -64,7 +107,13 @@
      "emoji": {
       "name": "w_2h_dualmace_avalon",
       "id": "1579894297044590663"
-     }
+     },
+     "icon": "T8_2H_DUALMACE_AVALON",
+     "items": [
+      "T8_HEAD_LEATHER_SET3",
+      "T8_ARMOR_PLATE_HELL",
+      "T8_SHOES_PLATE_UNDEAD"
+     ]
     },
     {
      "role": "Support",
@@ -73,7 +122,13 @@
      "emoji": {
       "name": "w_main_cursedstaff_avalon",
       "id": "1579894298751795390"
-     }
+     },
+     "icon": "T8_MAIN_CURSEDSTAFF_AVALON",
+     "items": [
+      "T8_HEAD_LEATHER_SET3",
+      "T8_ARMOR_PLATE_ROYAL",
+      "T8_SHOES_PLATE_UNDEAD"
+     ]
     },
     {
      "role": "Support",
@@ -82,7 +137,13 @@
      "emoji": {
       "name": "w_main_cursedstaff_undead",
       "id": "1579894300857204848"
-     }
+     },
+     "icon": "T8_MAIN_CURSEDSTAFF_UNDEAD",
+     "items": [
+      "T8_HEAD_LEATHER_SET3",
+      "T8_ARMOR_PLATE_HELL",
+      "T8_SHOES_PLATE_UNDEAD"
+     ]
     },
     {
      "role": "Healer",
@@ -91,7 +152,16 @@
      "emoji": {
       "name": "w_main_holystaff_avalon",
       "id": "1579894304111853720"
-     }
+     },
+     "icon": "T8_MAIN_HOLYSTAFF_AVALON",
+     "items": [
+      "T8_OFF_TORCH_CRYSTAL",
+      "T8_ARMOR_PLATE_KEEPER",
+      [
+       "T8_SHOES_LEATHER_SET1",
+       "T8_SHOES_LEATHER_ROYAL"
+      ]
+     ]
     },
     {
      "role": "Healer",
@@ -100,7 +170,17 @@
      "emoji": {
       "name": "w_main_holystaff_avalon",
       "id": "1579894304111853720"
-     }
+     },
+     "icon": "T8_MAIN_HOLYSTAFF_AVALON",
+     "items": [
+      "T8_OFF_CENSER_AVALON",
+      "T8_HEAD_PLATE_SET2",
+      "T8_ARMOR_PLATE_KEEPER",
+      [
+       "T8_SHOES_LEATHER_SET1",
+       "T8_SHOES_LEATHER_ROYAL"
+      ]
+     ]
     },
     {
      "role": "Healer",
@@ -109,7 +189,17 @@
      "emoji": {
       "name": "w_main_holystaff_avalon",
       "id": "1579894304111853720"
-     }
+     },
+     "icon": "T8_MAIN_HOLYSTAFF_AVALON",
+     "items": [
+      "T8_OFF_CENSER_AVALON",
+      "T8_HEAD_PLATE_SET2",
+      "T8_ARMOR_PLATE_KEEPER",
+      [
+       "T8_SHOES_LEATHER_SET1",
+       "T8_SHOES_LEATHER_ROYAL"
+      ]
+     ]
     },
     {
      "role": "Healer",
@@ -118,7 +208,16 @@
      "emoji": {
       "name": "w_2h_naturestaff_hell",
       "id": "1579894305911480390"
-     }
+     },
+     "icon": "T8_2H_NATURESTAFF_HELL",
+     "items": [
+      "T8_HEAD_LEATHER_SET3",
+      "T8_ARMOR_PLATE_ROYAL",
+      [
+       "T8_SHOES_LEATHER_SET1",
+       "T8_SHOES_LEATHER_ROYAL"
+      ]
+     ]
     },
     {
      "role": "Melee",
@@ -127,7 +226,13 @@
      "emoji": {
       "name": "w_2h_axe_avalon",
       "id": "1579894307739934742"
-     }
+     },
+     "icon": "T8_2H_AXE_AVALON",
+     "items": [
+      "T8_HEAD_CLOTH_SET2",
+      "T8_ARMOR_PLATE_ROYAL",
+      "T8_SHOES_LEATHER_MORGANA"
+     ]
     },
     {
      "role": "Melee",
@@ -136,7 +241,13 @@
      "emoji": {
       "name": "w_2h_knuckles_set3",
       "id": "1579894309682159638"
-     }
+     },
+     "icon": "T8_2H_KNUCKLES_SET3",
+     "items": [
+      "T8_HEAD_LEATHER_FEY",
+      "T8_ARMOR_LEATHER_AVALON",
+      "T8_SHOES_LEATHER_MORGANA"
+     ]
     },
     {
      "role": "Melee",
@@ -145,7 +256,13 @@
      "emoji": {
       "name": "w_2h_scythe_hell",
       "id": "1579894311619924028"
-     }
+     },
+     "icon": "T8_2H_SCYTHE_HELL",
+     "items": [
+      "T8_HEAD_PLATE_SET1",
+      "T8_ARMOR_LEATHER_HELL",
+      "T8_SHOES_PLATE_UNDEAD"
+     ]
     },
     {
      "role": "Melee",
@@ -154,7 +271,13 @@
      "emoji": {
       "name": "w_2h_axe",
       "id": "1579894312882151465"
-     }
+     },
+     "icon": "T8_2H_AXE",
+     "items": [
+      "T8_HEAD_CLOTH_SET2",
+      "T8_ARMOR_PLATE_SET1",
+      "T8_SHOES_PLATE_UNDEAD"
+     ]
     },
     {
      "role": "Melee",
@@ -163,7 +286,13 @@
      "emoji": {
       "name": "w_2h_axe",
       "id": "1579894312882151465"
-     }
+     },
+     "icon": "T8_2H_AXE",
+     "items": [
+      "T8_HEAD_CLOTH_SET2",
+      "T8_ARMOR_PLATE_SET1",
+      "T8_SHOES_PLATE_UNDEAD"
+     ]
     },
     {
      "role": "Melee",
@@ -172,7 +301,13 @@
      "emoji": {
       "name": "w_2h_axe",
       "id": "1579894312882151465"
-     }
+     },
+     "icon": "T8_2H_AXE",
+     "items": [
+      "T8_HEAD_CLOTH_SET2",
+      "T8_ARMOR_PLATE_SET1",
+      "T8_SHOES_PLATE_UNDEAD"
+     ]
     },
     {
      "role": "Melee",
@@ -181,7 +316,13 @@
      "emoji": {
       "name": "w_main_dagger_hell",
       "id": "1579894315432411246"
-     }
+     },
+     "icon": "T8_MAIN_DAGGER_HELL",
+     "items": [
+      "T8_HEAD_CLOTH_SET2",
+      "T8_ARMOR_LEATHER_HELL",
+      "T8_SHOES_PLATE_UNDEAD"
+     ]
     }
    ],
    "image": "https://abbad0n.vercel.app/discord/party1.jpg"
@@ -196,7 +337,13 @@
      "emoji": {
       "name": "w_2h_mace_morgana",
       "id": "1579894317206736946"
-     }
+     },
+     "icon": "T8_2H_MACE_MORGANA",
+     "items": [
+      "T8_HEAD_PLATE_SET1",
+      "T8_ARMOR_PLATE_SET3",
+      "T8_SHOES_LEATHER_ROYAL"
+     ]
     },
     {
      "role": "Tank",
@@ -205,7 +352,13 @@
      "emoji": {
       "name": "w_2h_hammer_crystal",
       "id": "1579894319509409943"
-     }
+     },
+     "icon": "T8_2H_HAMMER_CRYSTAL",
+     "items": [
+      "T8_HEAD_PLATE_KEEPER",
+      "T8_ARMOR_PLATE_SET3",
+      "T8_SHOES_PLATE_UNDEAD"
+     ]
     },
     {
      "role": "Tank",
@@ -214,7 +367,13 @@
      "emoji": {
       "name": "w_2h_mace",
       "id": "1579894320989995219"
-     }
+     },
+     "icon": "T8_2H_MACE",
+     "items": [
+      "T8_HEAD_LEATHER_HELL",
+      "T8_ARMOR_PLATE_SET3",
+      "T8_SHOES_LEATHER_ROYAL"
+     ]
     },
     {
      "role": "Tank",
@@ -223,7 +382,13 @@
      "emoji": {
       "name": "w_2h_rockstaff_keeper",
       "id": "1579894322935894079"
-     }
+     },
+     "icon": "T8_2H_ROCKSTAFF_KEEPER",
+     "items": [
+      "T8_HEAD_LEATHER_HELL",
+      "T8_ARMOR_PLATE_FEY",
+      "T8_SHOES_LEATHER_ROYAL"
+     ]
     },
     {
      "role": "Tank",
@@ -232,7 +397,14 @@
      "emoji": {
       "name": "w_main_mace_crystal",
       "id": "1579894324601294908"
-     }
+     },
+     "icon": "T8_MAIN_MACE_CRYSTAL",
+     "items": [
+      "T8_OFF_JESTERCANE_HELL",
+      "T8_HEAD_LEATHER_HELL",
+      "T8_ARMOR_PLATE_ROYAL",
+      "T8_SHOES_LEATHER_ROYAL"
+     ]
     },
     {
      "role": "Support",
@@ -241,7 +413,13 @@
      "emoji": {
       "name": "w_2h_arcanestaff",
       "id": "1579894326123569193"
-     }
+     },
+     "icon": "T8_2H_ARCANESTAFF",
+     "items": [
+      "T8_HEAD_LEATHER_SET3",
+      "T8_ARMOR_PLATE_HELL",
+      "T8_SHOES_LEATHER_ROYAL"
+     ]
     },
     {
      "role": "Support",
@@ -250,7 +428,13 @@
      "emoji": {
       "name": "w_2h_dualmace_avalon",
       "id": "1579894297044590663"
-     }
+     },
+     "icon": "T8_2H_DUALMACE_AVALON",
+     "items": [
+      "T8_HEAD_LEATHER_SET3",
+      "T8_ARMOR_PLATE_HELL",
+      "T8_SHOES_PLATE_UNDEAD"
+     ]
     },
     {
      "role": "Support",
@@ -259,7 +443,13 @@
      "emoji": {
       "name": "w_2h_dualmace_avalon",
       "id": "1579894297044590663"
-     }
+     },
+     "icon": "T8_2H_DUALMACE_AVALON",
+     "items": [
+      "T8_HEAD_LEATHER_SET3",
+      "T8_ARMOR_PLATE_HELL",
+      "T8_SHOES_PLATE_UNDEAD"
+     ]
     },
     {
      "role": "Support",
@@ -268,7 +458,13 @@
      "emoji": {
       "name": "w_main_cursedstaff_crystal",
       "id": "1579894327457353832"
-     }
+     },
+     "icon": "T8_MAIN_CURSEDSTAFF_CRYSTAL",
+     "items": [
+      "T8_HEAD_LEATHER_SET3",
+      "T8_ARMOR_PLATE_ROYAL",
+      "T8_SHOES_PLATE_UNDEAD"
+     ]
     },
     {
      "role": "Support",
@@ -277,7 +473,13 @@
      "emoji": {
       "name": "w_2h_shapeshifter_set2",
       "id": "1579894329357639851"
-     }
+     },
+     "icon": "T8_2H_SHAPESHIFTER_SET2",
+     "items": [
+      "T8_HEAD_LEATHER_SET3",
+      "T8_ARMOR_PLATE_KEEPER",
+      "T8_SHOES_PLATE_UNDEAD"
+     ]
     },
     {
      "role": "Healer",
@@ -286,7 +488,13 @@
      "emoji": {
       "name": "w_2h_holystaff_crystal",
       "id": "1579894331257651322"
-     }
+     },
+     "icon": "T8_2H_HOLYSTAFF_CRYSTAL",
+     "items": [
+      "T8_HEAD_LEATHER_SET3",
+      "T8_ARMOR_PLATE_KEEPER",
+      "T8_SHOES_LEATHER_ROYAL"
+     ]
     },
     {
      "role": "Healer",
@@ -295,7 +503,16 @@
      "emoji": {
       "name": "w_main_holystaff_avalon",
       "id": "1579894304111853720"
-     }
+     },
+     "icon": "T8_MAIN_HOLYSTAFF_AVALON",
+     "items": [
+      "T8_OFF_TORCH_CRYSTAL",
+      "T8_ARMOR_PLATE_KEEPER",
+      [
+       "T8_SHOES_LEATHER_SET1",
+       "T8_SHOES_LEATHER_ROYAL"
+      ]
+     ]
     },
     {
      "role": "Healer",
@@ -304,7 +521,17 @@
      "emoji": {
       "name": "w_main_holystaff_avalon",
       "id": "1579894304111853720"
-     }
+     },
+     "icon": "T8_MAIN_HOLYSTAFF_AVALON",
+     "items": [
+      "T8_OFF_CENSER_AVALON",
+      "T8_HEAD_PLATE_SET2",
+      "T8_ARMOR_PLATE_KEEPER",
+      [
+       "T8_SHOES_LEATHER_SET1",
+       "T8_SHOES_LEATHER_ROYAL"
+      ]
+     ]
     },
     {
      "role": "Healer",
@@ -313,7 +540,17 @@
      "emoji": {
       "name": "w_main_holystaff_avalon",
       "id": "1579894304111853720"
-     }
+     },
+     "icon": "T8_MAIN_HOLYSTAFF_AVALON",
+     "items": [
+      "T8_OFF_CENSER_AVALON",
+      "T8_HEAD_PLATE_SET2",
+      "T8_ARMOR_PLATE_KEEPER",
+      [
+       "T8_SHOES_LEATHER_SET1",
+       "T8_SHOES_LEATHER_ROYAL"
+      ]
+     ]
     },
     {
      "role": "Melee",
@@ -322,7 +559,13 @@
      "emoji": {
       "name": "w_2h_knuckles_keeper",
       "id": "1579894332696043675"
-     }
+     },
+     "icon": "T8_2H_KNUCKLES_KEEPER",
+     "items": [
+      "T8_HEAD_LEATHER_SET3",
+      "T8_ARMOR_LEATHER_AVALON",
+      "T8_SHOES_LEATHER_MORGANA"
+     ]
     },
     {
      "role": "Melee",
@@ -331,7 +574,13 @@
      "emoji": {
       "name": "w_2h_dualscimitar_undead",
       "id": "1579894334172430490"
-     }
+     },
+     "icon": "T8_2H_DUALSCIMITAR_UNDEAD",
+     "items": [
+      "T8_HEAD_LEATHER_SET3",
+      "T8_ARMOR_PLATE_SET1",
+      "T8_SHOES_LEATHER_MORGANA"
+     ]
     },
     {
      "role": "Melee",
@@ -340,7 +589,13 @@
      "emoji": {
       "name": "w_2h_dualscimitar_undead",
       "id": "1579894334172430490"
-     }
+     },
+     "icon": "T8_2H_DUALSCIMITAR_UNDEAD",
+     "items": [
+      "T8_HEAD_LEATHER_SET3",
+      "T8_ARMOR_PLATE_SET1",
+      "T8_SHOES_LEATHER_MORGANA"
+     ]
     },
     {
      "role": "Melee",
@@ -349,7 +604,13 @@
      "emoji": {
       "name": "w_2h_dualscimitar_undead",
       "id": "1579894334172430490"
-     }
+     },
+     "icon": "T8_2H_DUALSCIMITAR_UNDEAD",
+     "items": [
+      "T8_HEAD_LEATHER_SET3",
+      "T8_ARMOR_PLATE_SET1",
+      "T8_SHOES_LEATHER_MORGANA"
+     ]
     },
     {
      "role": "Melee",
@@ -358,7 +619,13 @@
      "emoji": {
       "name": "w_2h_dualscimitar_undead",
       "id": "1579894334172430490"
-     }
+     },
+     "icon": "T8_2H_DUALSCIMITAR_UNDEAD",
+     "items": [
+      "T8_HEAD_LEATHER_SET3",
+      "T8_ARMOR_PLATE_SET1",
+      "T8_SHOES_LEATHER_MORGANA"
+     ]
     },
     {
      "role": "Melee",
@@ -367,10 +634,35 @@
      "emoji": {
       "name": "w_main_spear_lance_avalon",
       "id": "1579894335879651438"
-     }
+     },
+     "icon": "T8_MAIN_SPEAR_LANCE_AVALON",
+     "items": [
+      "T8_HEAD_LEATHER_SET3",
+      "T8_ARMOR_LEATHER_HELL",
+      "T8_SHOES_PLATE_UNDEAD"
+     ]
     }
    ],
    "image": "https://abbad0n.vercel.app/discord/party2.jpg"
   }
- ]
+ ],
+ "food": {
+  "Melee": [
+   "T8_MEAL_STEW@2",
+   "T7_POTION_REVIVE"
+  ],
+  "Tank": [
+   "T8_MEAL_SANDWICH_AVALON",
+   "T7_POTION_REVIVE"
+  ],
+  "Support": [
+   "T7_MEAL_OMELETTE@1",
+   "T7_POTION_REVIVE"
+  ],
+  "Healer": [
+   "T7_MEAL_OMELETTE_DRAGONAREA",
+   "T7_POTION_REVIVE"
+  ]
+ },
+ "cape": "T8_CAPEITEM_SMUGGLER"
 }
