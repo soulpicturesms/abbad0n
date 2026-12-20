@@ -321,6 +321,19 @@ export default function Reequip() {
     }
   }, [tab]);
 
+  // Reequipo abierto / pausado (los admins lo cambian desde aquí)
+  const [reequipOpen, setReequipOpen] = useState(true);
+  const [togglingOpen, setTogglingOpen] = useState(false);
+  useEffect(() => { api.getReequipStatus().then(r => setReequipOpen(r.open)).catch(() => {}); }, []);
+  const toggleReequip = async () => {
+    const next = !reequipOpen;
+    if (!window.confirm(next ? '¿Reabrir el reequipo? Los miembros podrán volver a pedirlo.' : '¿Pausar el reequipo? Nadie podrá enviar solicitudes nuevas.')) return;
+    setTogglingOpen(true);
+    try { const r = await api.setReequipStatus(next); setReequipOpen(r.open); setSuccess(r.open ? 'Reequipo reabierto' : 'Reequipo pausado'); }
+    catch (e) { setError(e.message); }
+    finally { setTogglingOpen(false); }
+  };
+
   const handleClaimDeath = async (id) => {
     try {
       await api.claimDeathRequest(id);
@@ -351,6 +364,22 @@ export default function Reequip() {
           <span style={{ fontFamily: 'Rajdhani', fontWeight: 700, fontSize: '1.2rem', color: '#ffd700' }}>⚡ {(user?.coins || 0).toLocaleString()}</span>
         </div>
       </div>
+
+      {!reequipOpen && (
+        <div className="alert alert-error" style={{ marginBottom: 16, fontFamily: 'Rajdhani', fontWeight: 700, fontSize: '1.05rem' }}>
+          ⛔ El reequipo está pausado hasta nuevo aviso. No se aceptan solicitudes nuevas.
+        </div>
+      )}
+      {isAdmin && (
+        <div style={{ marginBottom: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
+          <span style={{ fontSize: '0.85rem', color: '#8fa6c4' }}>
+            Estado: <b style={{ color: reequipOpen ? '#00cc66' : '#ff4466' }}>{reequipOpen ? 'ABIERTO' : 'PAUSADO'}</b>
+          </span>
+          <button className={`btn btn-sm ${reequipOpen ? 'btn-danger' : 'btn-primary'}`} disabled={togglingOpen} onClick={toggleReequip}>
+            {reequipOpen ? '⛔ Pausar reequipo' : '✅ Reabrir reequipo'}
+          </button>
+        </div>
+      )}
 
       {(success || error) && (
         <div className={`alert ${success ? 'alert-success' : 'alert-error'}`} style={{ marginBottom: 16 }}>

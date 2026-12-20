@@ -36,7 +36,28 @@ router.get('/prices/history', requireAuth, async (req, res) => {
   }
 });
 
+// ── Abrir / pausar el reequipo (guardado en rankings_cache, como los cofres) ──
+const SETTINGS_KEY = 'reequip_settings';
+async function reequipOpen() {
+  const { data } = await supabase.from('rankings_cache').select('data').eq('type', SETTINGS_KEY).maybeSingle();
+  return data?.data?.open !== false; // sin registro = abierto
+}
+
+router.get('/status', async (req, res) => {
+  res.json({ open: await reequipOpen() });
+});
+
+router.post('/admin/status', requireAdmin, async (req, res) => {
+  const open = !!req.body.open;
+  const { error } = await supabase.from('rankings_cache').upsert({
+    type: SETTINGS_KEY, data: { open, by: req.user.username }, total: 0, updated_at: new Date().toISOString(),
+  });
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ open });
+});
+
 router.post('/death-request', requireAuth, async (req, res) => {
+  if (!(await reequipOpen())) return res.status(403).json({ error: 'El reequipo está pausado hasta nuevo aviso' });
   const { event_id, death_event } = req.body;
   if (!event_id || !death_event) return res.status(400).json({ error: 'Faltan datos' });
 

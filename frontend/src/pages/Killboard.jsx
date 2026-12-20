@@ -101,7 +101,7 @@ function KillCard({ event, tab }) {
   );
 }
 
-function MyDeathCard({ event, alreadyRequested, requesting, onRequest }) {
+function MyDeathCard({ event, alreadyRequested, requesting, onRequest, paused }) {
   const { Killer, Victim, TotalVictimKillFame, TimeStamp, numberOfParticipants } = event;
   const [done, setDone] = useState(alreadyRequested);
   const [loading, setLoading] = useState(false);
@@ -162,18 +162,20 @@ function MyDeathCard({ event, alreadyRequested, requesting, onRequest }) {
         {err && <span style={{ fontSize: '0.78rem', color: '#ff6688' }}>{err}</span>}
         <button
           onClick={handleClick}
-          disabled={loading || done}
+          disabled={loading || done || paused}
+          title={paused ? 'El reequipo está pausado hasta nuevo aviso' : undefined}
           style={{
             padding: '7px 18px', borderRadius: 6,
             fontFamily: 'Rajdhani', fontWeight: 700, fontSize: '0.9rem',
-            cursor: (loading || done) ? 'default' : 'pointer',
+            cursor: (loading || done || paused) ? 'default' : 'pointer',
+            opacity: paused && !done ? 0.55 : 1,
             border: `1px solid ${done ? '#00cc6644' : '#00d4ff44'}`,
             background: done ? 'rgba(0,204,102,0.1)' : 'rgba(0, 212, 255,0.1)',
             color: done ? '#00cc66' : '#00d4ff',
             transition: 'all 0.2s',
           }}
         >
-          {done ? '✓ Solicitud enviada' : loading ? '...' : '⚙️ Solicitar Reequip'}
+          {done ? '✓ Solicitud enviada' : paused ? '⛔ Reequipo pausado' : loading ? '...' : '⚙️ Solicitar Reequip'}
         </button>
       </div>
     </div>
@@ -446,6 +448,8 @@ export default function Killboard() {
   const [myDeathsError, setMyDeathsError]   = useState(null);
   const [myCharacter, setMyCharacter]     = useState(null);
   const [submittedEvents, setSubmittedEvents] = useState(new Set());
+  const [reequipPaused, setReequipPaused] = useState(false);
+  useEffect(() => { api.getReequipStatus().then(r => setReequipPaused(!r.open)).catch(() => {}); }, []);
   const [myDeathsUpdated, setMyDeathsUpdated] = useState(null);
   const [countdown, setCountdown]             = useState(0);
 
@@ -644,6 +648,7 @@ export default function Killboard() {
                   key={event.EventId}
                   event={event}
                   alreadyRequested={submittedEvents.has(event.EventId)}
+                  paused={reequipPaused}
                   onRequest={handleRequestReequip}
                 />
               ))}
