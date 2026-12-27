@@ -183,7 +183,8 @@ router.post('/admin/death-requests/:id/deliver', requireAdmin, async (req, res) 
   res.json({ ok: true });
 });
 
-// Lista de compras: todos los items aprobados que falta entregar, agrupados por item exacto (tier + encantamiento)
+// Lista de compras: todos los items aprobados que falta entregar, agrupados por item SIN tier ni
+// encantamiento (siempre se reequipa el mismo tier, así que solo importa el total por item).
 router.get('/admin/shopping-list', requireAdmin, async (req, res) => {
   const { data: requests, error } = await supabase.from('reequip_requests')
     .select('id,username,albion_character,selected_items,reviewed_at,created_at,admin_notes,death_event')
@@ -200,19 +201,20 @@ router.get('/admin/shopping-list', requireAdmin, async (req, res) => {
   for (const r of requests) {
     for (const it of r.selected_items || []) {
       if (!it.type) continue;
-      const g = groups[it.type] ||= { type: it.type, slot: it.slot, count: 0, players: [] };
+      const base = it.type.replace(/@\d+$/, '').replace(/^T\d+_/, '');
+      const g = groups[base] ||= { base, slot: it.slot, count: 0, players: [], types: {} };
       g.count++;
+      g.types[it.type] = (g.types[it.type] || 0) + 1;
       g.players.push(r.albion_character || r.username);
     }
   }
-  const list = Object.values(groups).map(g => {
-    const tier = g.type.match(/^T(\d+)_/)?.[1];
-    const enchant = g.type.match(/@(\d+)$/)?.[1] || '0';
-    const base = g.type.replace(/@\d+$/, '').replace(/^T\d+_/, '');
-    return { ...g, name: names.get(base) || base, tier: tier ? `T${tier}.${enchant}` : '' };
-  });
+  const list = Object.values(groups).map(({ types, ...g }) => ({
+    ...g,
+    type: Object.entries(types).sort((a, b) => b[1] - a[1])[0][0], // icono: la variante más pedida
+    name: names.get(g.base) || g.base,
+  }));
   const SLOT_ORDER = ['MainHand', 'OffHand', 'Head', 'Armor', 'Shoes'];
-  list.sort((a, b) => SLOT_ORDER.indexOf(a.slot) - SLOT_ORDER.indexOf(b.slot) || b.count - a.count || a.type.localeCompare(b.type));
+  list.sort((a, b) => SLOT_ORDER.indexOf(a.slot) - SLOT_ORDER.indexOf(b.slot) || b.count - a.count || a.name.localeCompare(b.name));
 
   let chests = {};
   try { chests = await getAssignments(); } catch { /* sin cofres: el admin elige al entregar */ }

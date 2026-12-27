@@ -201,7 +201,12 @@ function ShoppingList({ onChanged }) {
   };
 
   const copyList = async () => {
-    const text = data.items.map(g => `${g.count}x ${g.name} ${g.tier}`).join('\n');
+    const SLOT_TITLE = { MainHand: 'ARMAS', OffHand: 'MANO IZQUIERDA', Head: 'CASCOS', Armor: 'ARMADURAS', Shoes: 'BOTAS' };
+    const bySlot = {};
+    for (const g of data.items) (bySlot[g.slot] ||= []).push(g);
+    const text = Object.entries(bySlot).map(([slot, gs]) =>
+      `${SLOT_TITLE[slot] || slot} (${gs.reduce((s, g) => s + g.count, 0)})\n` + gs.map(g => `${g.count}x ${g.name}`).join('\n')
+    ).join('\n\n') + `\n\nTOTAL: ${data.totalItems}`;
     try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* sin portapapeles */ }
   };
 
@@ -222,11 +227,11 @@ function ShoppingList({ onChanged }) {
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           {data.items.map(g => (
-            <div key={g.type} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '6px 8px', borderRadius: 8, background: '#0a0a16', border: '1px solid #1e1e30' }}>
+            <div key={g.base} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '6px 8px', borderRadius: 8, background: '#0a0a16', border: '1px solid #1e1e30' }}>
               <div style={{ fontFamily: 'Rajdhani', fontWeight: 700, fontSize: '1.5rem', color: '#00d4ff', minWidth: 46, textAlign: 'center' }}>{g.count}×</div>
               <img src={`${RENDER}/${g.type}.png`} alt="" style={{ width: 44, height: 44, objectFit: 'contain', flexShrink: 0 }} onError={e => { e.target.style.display = 'none'; }} />
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ color: '#e0e0f0', fontSize: '0.9rem' }}>{g.name} <span style={{ color: '#00d4ff', fontFamily: 'Rajdhani', fontWeight: 700 }}>{g.tier}</span></div>
+                <div style={{ color: '#e0e0f0', fontSize: '0.9rem' }}>{g.name}</div>
                 <div style={{ fontSize: '0.72rem', color: '#5a5a7a' }}>{SLOT_LABEL[g.slot] || g.slot} · para {g.players.join(', ')}</div>
               </div>
             </div>
