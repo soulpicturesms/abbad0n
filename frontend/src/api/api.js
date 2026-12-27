@@ -116,6 +116,7 @@ export const api = {
   approveDeathRequestItems: (id, body) => req(`/api/reequip/admin/death-requests/${id}/approve-items`, { method: 'POST', headers: headers(), body: JSON.stringify(body) }),
   deliverDeathRequest: (id, chest) => req(`/api/reequip/admin/death-requests/${id}/deliver`, { method: 'POST', headers: headers(), body: JSON.stringify({ chest }) }),
   getShoppingList: () => req('/api/reequip/admin/shopping-list', { headers: headers() }),
+  setCrafted: (base, crafted) => req('/api/reequip/admin/crafted', { method: 'POST', headers: headers(), body: JSON.stringify({ base, crafted }) }),
   getChests: () => req('/api/chests', { headers: headers() }),
   setChest: (code, name) => req(`/api/chests/${code}`, { method: 'PUT', headers: headers(), body: JSON.stringify({ name }) }),
   getDeathStats: () => req('/api/reequip/admin/death-stats', { headers: headers() }),

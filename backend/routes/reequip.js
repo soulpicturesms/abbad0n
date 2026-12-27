@@ -199,7 +199,44 @@ router.post('/admin/death-requests/:id/deliver', requireAdmin, async (req, res) 
     .eq('id', req.params.id).eq('status', 'to_buy').select('id');
   if (error) return res.status(500).json({ error: error.message });
   if (!updated?.length) return res.status(400).json({ error: 'La solicitud no está pendiente de entrega' });
+
+  // Lo entregado deja de estar "crafteado": se descuenta de las marcas para que no se arrastren
+  try {
+    const crafted = await getCrafted();
+    let changed = false;
+    for (const it of rq.selected_items || []) {
+      const base = it.type && itemBase(it.type);
+      if (base && crafted[base] > 0) { crafted[base]--; if (!crafted[base]) delete crafted[base]; changed = true; }
+    }
+    if (changed) await saveCrafted(crafted, req.user.username);
+  } catch { /* las marcas de crafteo no deben bloquear la entrega */ }
   res.json({ ok: true });
+});
+
+// ── Marcas de "crafteado" de la lista de compras ──
+// { itemBase: unidades ya crafteadas }. Se guardan aparte porque se craftea en distintos lugares.
+const CRAFTED_KEY = 'reequip_crafted';
+const itemBase = type => type.replace(/@\d+$/, '').replace(/^T\d+_/, '');
+async function getCrafted() {
+  const { data } = await supabase.from('rankings_cache').select('data').eq('type', CRAFTED_KEY).maybeSingle();
+  return data?.data?.items || {};
+}
+async function saveCrafted(items, by) {
+  const { error } = await supabase.from('rankings_cache').upsert({
+    type: CRAFTED_KEY, data: { items, by }, total: 0, updated_at: new Date().toISOString(),
+  });
+  if (error) throw new Error(error.message);
+}
+router.post('/admin/crafted', requireAdmin, async (req, res) => {
+  const { base } = req.body || {};
+  const qty = Math.max(0, Math.floor(Number(req.body?.crafted) || 0));
+  if (!base || typeof base !== 'string' || base.length > 80) return res.status(400).json({ error: 'Item inválido' });
+  try {
+    const crafted = await getCrafted();
+    if (qty) crafted[base] = qty; else delete crafted[base];
+    await saveCrafted(crafted, req.user.username);
+    res.json({ crafted });
+  } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
 // Lista de compras: todos los items aprobados que falta entregar, agrupados por item SIN tier ni
@@ -234,6 +271,9 @@ router.get('/admin/shopping-list', requireAdmin, async (req, res) => {
     materials: materialsFor(g.base, types) || [],
     noRecipe: !RECIPES.recipes[g.base],
   }));
+  let crafted = {};
+  try { crafted = await getCrafted(); } catch { /* sin marcas */ }
+  for (const g of list) g.crafted = Math.min(crafted[g.base] || 0, g.count);
   const SLOT_ORDER = ['Head', 'Armor', 'Shoes', 'MainHand', 'OffHand'];
   list.sort((a, b) => SLOT_ORDER.indexOf(a.slot) - SLOT_ORDER.indexOf(b.slot) || b.count - a.count || a.name.localeCompare(b.name));
 

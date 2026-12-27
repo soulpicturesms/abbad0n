@@ -222,13 +222,37 @@ function ShoppingList({ onChanged }) {
     return Object.entries(bySlot);
   };
 
+  // Materiales que faltan: solo de lo que no está marcado como crafteado
+  const pendingMaterials = () => {
+    const acc = {};
+    for (const g of data.items) {
+      const pending = g.count - (g.crafted || 0);
+      if (pending <= 0) continue;
+      for (const m of g.materials || []) {
+        const t = acc[m.id] ||= { id: m.id, name: m.name, artifact: !!m.artifact, total: 0 };
+        t.total += Math.ceil(m.total * pending / g.count);
+      }
+    }
+    return Object.values(acc).sort((a, b) => a.artifact - b.artifact || b.total - a.total);
+  };
+
+  const [craftBusy, setCraftBusy] = useState(null);
+  const toggleCrafted = async (g) => {
+    const next = (g.crafted || 0) >= g.count ? 0 : g.count;
+    const setLocal = v => setData(d => ({ ...d, items: d.items.map(i => i.base === g.base ? { ...i, crafted: v } : i) }));
+    setLocal(next); setCraftBusy(g.base);
+    try { await api.setCrafted(g.base, next); }
+    catch (e) { setLocal(g.crafted || 0); setError(e.message); }
+    finally { setCraftBusy(null); }
+  };
+
   const copyList = async () => {
     const mats = g => (g.materials || []).map(m => `${m.total} ${m.name}`).join(' + ');
     const text = sections().map(([slot, gs]) =>
       `${SLOT_TITLE[slot] || slot} (${gs.reduce((s, g) => s + g.count, 0)})\n` +
-      gs.map(g => `${g.count}x ${g.name}${g.materials?.length ? ` → ${mats(g)}` : ''}`).join('\n')
+      gs.map(g => `${(g.crafted || 0) >= g.count ? '✅ ' : ''}${g.count}x ${g.name}${g.materials?.length ? ` → ${mats(g)}` : ''}${g.crafted > 0 && g.crafted < g.count ? ` (crafteado ${g.crafted}/${g.count})` : ''}`).join('\n')
     ).join('\n\n') + `\n\nTOTAL: ${data.totalItems}` +
-    (data.materials?.length ? '\n\nMATERIALES TOTALES\n' + data.materials.map(m => `${m.total} ${m.name}${m.artifact ? ' (artefacto)' : ''}`).join('\n') : '');
+    (pendingMaterials().length ? '\n\nMATERIALES QUE FALTAN (sin lo crafteado)\n' + pendingMaterials().map(m => `${m.total} ${m.name}${m.artifact ? ' (artefacto)' : ''}`).join('\n') : '');
     try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* sin portapapeles */ }
   };
 
@@ -248,8 +272,9 @@ function ShoppingList({ onChanged }) {
           <button className="btn btn-secondary btn-sm" onClick={load}>↻</button>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {data.materials?.length > 0 && (() => {
+          {data.items.some(g => g.materials?.length) && (() => {
             const open = !!openSlots.__mats;
+            const mats = pendingMaterials();
             return (
               <div>
                 <button type="button" onClick={() => setOpenSlots(o => ({ ...o, __mats: !o.__mats }))}
@@ -258,12 +283,14 @@ function ShoppingList({ onChanged }) {
                   <span style={{ color: '#f5c542', width: 14 }}>{open ? '▼' : '▶'}</span>
                   <span style={{ fontFamily: 'Rajdhani', fontWeight: 700, fontSize: '1.05rem', letterSpacing: 1 }}>🔨 MATERIALES TOTALES PARA CRAFTEAR</span>
                   <span style={{ marginLeft: 'auto', fontFamily: 'Rajdhani', fontWeight: 700, color: '#f5c542' }}>
-                    {data.materials.filter(m => m.artifact).reduce((s, m) => s + m.total, 0)} artefactos
+                    {mats.length ? `${mats.filter(m => m.artifact).reduce((s, m) => s + m.total, 0)} artefactos` : '✅ todo crafteado'}
                   </span>
                 </button>
                 {open && (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6, paddingLeft: 10 }}>
-                    {data.materials.map(m => <MatChip key={m.id} m={m} big />)}
+                    {mats.length ? mats.map(m => <MatChip key={m.id} m={m} big />)
+                      : <span style={{ color: '#00cc66', fontSize: '0.85rem' }}>✅ Todo está crafteado, no falta comprar materiales.</span>}
+                    <div style={{ flexBasis: '100%', fontSize: '0.72rem', color: '#6a6a8a' }}>Solo cuenta lo que todavía no marcaste como crafteado.</div>
                     {data.missingRecipes?.length > 0 && (
                       <div style={{ flexBasis: '100%', fontSize: '0.75rem', color: '#ff8866' }}>Sin receta (revisar a mano): {data.missingRecipes.join(', ')}</div>
                     )}
@@ -283,16 +310,23 @@ function ShoppingList({ onChanged }) {
                   <span style={{ fontFamily: 'Rajdhani', fontWeight: 700, fontSize: '1.05rem', letterSpacing: 1 }}>{SLOT_TITLE[slot] || slot}</span>
                   <span style={{ marginLeft: 'auto', fontFamily: 'Rajdhani', fontWeight: 700, color: '#00d4ff' }}>
                     {gs.reduce((s, g) => s + g.count, 0)} items · {gs.length} tipo{gs.length !== 1 ? 's' : ''}
+                    {' · '}<span style={{ color: gs.every(g => (g.crafted || 0) >= g.count) ? '#00cc66' : '#8a8aa8' }}>
+                      ✅ {gs.filter(g => (g.crafted || 0) >= g.count).length}/{gs.length} crafteado
+                    </span>
                   </span>
                 </button>
                 {open && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 6, paddingLeft: 10 }}>
-                    {gs.map(g => (
-                      <div key={g.base} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '6px 8px', borderRadius: 8, background: '#0a0a16', border: '1px solid #1e1e30' }}>
+                    {gs.map(g => { const done = (g.crafted || 0) >= g.count; const partial = g.crafted > 0 && !done; return (
+                      <div key={g.base} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '6px 8px', borderRadius: 8,
+                        background: done ? 'rgba(0,204,102,0.06)' : '#0a0a16', border: `1px solid ${done ? '#00cc6655' : '#1e1e30'}`, opacity: done ? 0.6 : 1 }}>
                         <div style={{ fontFamily: 'Rajdhani', fontWeight: 700, fontSize: '1.5rem', color: '#00d4ff', minWidth: 46, textAlign: 'center' }}>{g.count}×</div>
                         <img src={`${RENDER}/${g.type}.png`} alt="" style={{ width: 44, height: 44, objectFit: 'contain', flexShrink: 0 }} onError={e => { e.target.style.display = 'none'; }} />
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ color: '#e0e0f0', fontSize: '0.9rem' }}>{g.name}</div>
+                          <div style={{ color: '#e0e0f0', fontSize: '0.9rem', textDecoration: done ? 'line-through' : 'none' }}>
+                            {g.name}
+                            {partial && <span style={{ marginLeft: 8, fontSize: '0.75rem', color: '#f5c542' }}>crafteado {g.crafted}/{g.count} · faltan {g.count - g.crafted}</span>}
+                          </div>
                           <div style={{ fontSize: '0.72rem', color: '#5a5a7a' }}>{SLOT_LABEL[g.slot] || g.slot} · para {g.players.join(', ')}</div>
                         </div>
                         {g.materials?.length > 0 && (
@@ -300,8 +334,15 @@ function ShoppingList({ onChanged }) {
                             {g.materials.map(m => <MatChip key={m.id} m={m} />)}
                           </div>
                         )}
+                        <button type="button" disabled={craftBusy === g.base} onClick={() => toggleCrafted(g)}
+                          title={done ? 'Desmarcar' : 'Marcar como crafteado'}
+                          style={{ flexShrink: 0, minWidth: 112, padding: '6px 10px', borderRadius: 6, cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600,
+                            background: done ? 'rgba(0,204,102,0.15)' : 'transparent', color: done ? '#00cc66' : '#8a8aa8',
+                            border: `1px solid ${done ? '#00cc66' : '#33334a'}` }}>
+                          {done ? '✅ Crafteado' : '☐ Crafteado'}
+                        </button>
                       </div>
-                    ))}
+                    ); })}
                   </div>
                 )}
               </div>
