@@ -213,7 +213,7 @@ router.get('/admin/shopping-list', requireAdmin, async (req, res) => {
     type: Object.entries(types).sort((a, b) => b[1] - a[1])[0][0], // icono: la variante más pedida
     name: names.get(g.base) || g.base,
   }));
-  const SLOT_ORDER = ['MainHand', 'OffHand', 'Head', 'Armor', 'Shoes'];
+  const SLOT_ORDER = ['Head', 'Armor', 'Shoes', 'MainHand', 'OffHand'];
   list.sort((a, b) => SLOT_ORDER.indexOf(a.slot) - SLOT_ORDER.indexOf(b.slot) || b.count - a.count || a.name.localeCompare(b.name));
 
   let chests = {};

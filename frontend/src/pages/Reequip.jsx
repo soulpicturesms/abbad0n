@@ -201,7 +201,7 @@ function ShoppingList({ onChanged }) {
   };
 
   const copyList = async () => {
-    const SLOT_TITLE = { MainHand: 'ARMAS', OffHand: 'MANO IZQUIERDA', Head: 'CASCOS', Armor: 'ARMADURAS', Shoes: 'BOTAS' };
+    const SLOT_TITLE = { MainHand: 'ARMAS', OffHand: 'ARMAS SECUNDARIAS', Head: 'CASCOS', Armor: 'ARMADURAS', Shoes: 'BOTAS' };
     const bySlot = {};
     for (const g of data.items) (bySlot[g.slot] ||= []).push(g);
     const text = Object.entries(bySlot).map(([slot, gs]) =>
