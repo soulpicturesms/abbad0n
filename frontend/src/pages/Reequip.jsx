@@ -200,11 +200,16 @@ function ShoppingList({ onChanged }) {
     finally { setBusyId(null); }
   };
 
-  const copyList = async () => {
-    const SLOT_TITLE = { MainHand: 'ARMAS', OffHand: 'ARMAS SECUNDARIAS', Head: 'CASCOS', Armor: 'ARMADURAS', Shoes: 'BOTAS' };
+  const [openSlots, setOpenSlots] = useState({}); // secciones desplegadas (todas cerradas al entrar)
+  const SLOT_TITLE = { MainHand: 'ARMAS', OffHand: 'ARMAS SECUNDARIAS', Head: 'CASCOS', Armor: 'ARMADURAS', Shoes: 'BOTAS' };
+  const sections = () => {
     const bySlot = {};
-    for (const g of data.items) (bySlot[g.slot] ||= []).push(g);
-    const text = Object.entries(bySlot).map(([slot, gs]) =>
+    for (const g of data.items) (bySlot[g.slot] ||= []).push(g); // ya vienen ordenados por slot
+    return Object.entries(bySlot);
+  };
+
+  const copyList = async () => {
+    const text = sections().map(([slot, gs]) =>
       `${SLOT_TITLE[slot] || slot} (${gs.reduce((s, g) => s + g.count, 0)})\n` + gs.map(g => `${g.count}x ${g.name}`).join('\n')
     ).join('\n\n') + `\n\nTOTAL: ${data.totalItems}`;
     try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* sin portapapeles */ }
@@ -225,17 +230,37 @@ function ShoppingList({ onChanged }) {
           <button className="btn btn-secondary btn-sm" onClick={copyList} style={{ marginLeft: 'auto' }}>{copied ? '✓ Copiado' : '📋 Copiar lista'}</button>
           <button className="btn btn-secondary btn-sm" onClick={load}>↻</button>
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          {data.items.map(g => (
-            <div key={g.base} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '6px 8px', borderRadius: 8, background: '#0a0a16', border: '1px solid #1e1e30' }}>
-              <div style={{ fontFamily: 'Rajdhani', fontWeight: 700, fontSize: '1.5rem', color: '#00d4ff', minWidth: 46, textAlign: 'center' }}>{g.count}×</div>
-              <img src={`${RENDER}/${g.type}.png`} alt="" style={{ width: 44, height: 44, objectFit: 'contain', flexShrink: 0 }} onError={e => { e.target.style.display = 'none'; }} />
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ color: '#e0e0f0', fontSize: '0.9rem' }}>{g.name}</div>
-                <div style={{ fontSize: '0.72rem', color: '#5a5a7a' }}>{SLOT_LABEL[g.slot] || g.slot} · para {g.players.join(', ')}</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {sections().map(([slot, gs]) => {
+            const open = !!openSlots[slot];
+            return (
+              <div key={slot}>
+                <button type="button" onClick={() => setOpenSlots(o => ({ ...o, [slot]: !o[slot] }))}
+                  style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 8, cursor: 'pointer',
+                    background: open ? '#12122a' : '#0a0a16', border: `1px solid ${open ? '#00d4ff55' : '#1e1e30'}`, color: '#e0e0f0', textAlign: 'left' }}>
+                  <span style={{ color: '#00d4ff', width: 14 }}>{open ? '▼' : '▶'}</span>
+                  <span style={{ fontFamily: 'Rajdhani', fontWeight: 700, fontSize: '1.05rem', letterSpacing: 1 }}>{SLOT_TITLE[slot] || slot}</span>
+                  <span style={{ marginLeft: 'auto', fontFamily: 'Rajdhani', fontWeight: 700, color: '#00d4ff' }}>
+                    {gs.reduce((s, g) => s + g.count, 0)} items · {gs.length} tipo{gs.length !== 1 ? 's' : ''}
+                  </span>
+                </button>
+                {open && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 6, paddingLeft: 10 }}>
+                    {gs.map(g => (
+                      <div key={g.base} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '6px 8px', borderRadius: 8, background: '#0a0a16', border: '1px solid #1e1e30' }}>
+                        <div style={{ fontFamily: 'Rajdhani', fontWeight: 700, fontSize: '1.5rem', color: '#00d4ff', minWidth: 46, textAlign: 'center' }}>{g.count}×</div>
+                        <img src={`${RENDER}/${g.type}.png`} alt="" style={{ width: 44, height: 44, objectFit: 'contain', flexShrink: 0 }} onError={e => { e.target.style.display = 'none'; }} />
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ color: '#e0e0f0', fontSize: '0.9rem' }}>{g.name}</div>
+                          <div style={{ fontSize: '0.72rem', color: '#5a5a7a' }}>{SLOT_LABEL[g.slot] || g.slot} · para {g.players.join(', ')}</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
