@@ -3,6 +3,25 @@ const { supabase } = require('../supabase');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
 const { getItems } = require('./items');
 const { chestFor, CODE_RE, getAssignments, normName } = require('./chests');
+// Recetas de crafteo generadas desde ao-bin-dumps/items.json:
+// { names: {matId: nombre}, recipes: {itemBase: {tier: [[matId, cantidad], ...]}} }
+const RECIPES = require('../recipes.json');
+// Materiales para craftear varias variantes de un mismo item ({ 'T6_X@1': 3, ... }), sumados sin tier.
+// Cada variante usa la receta de su tier (p.ej. los items reales piden más sellos en tier alto).
+function materialsFor(base, types) {
+  const recipes = RECIPES.recipes[base];
+  if (!recipes) return null;
+  const acc = {};
+  for (const [type, qty] of Object.entries(types)) {
+    const tier = type.match(/^T(\d+)_/)?.[1];
+    const recipe = recipes[tier] || recipes['6'] || Object.values(recipes)[0];
+    for (const [id, count] of recipe) {
+      const m = acc[id] ||= { id, name: RECIPES.names[id] || id, total: 0, ...(id.includes('ARTEFACT') ? { artifact: true } : {}) };
+      m.total += count * qty;
+    }
+  }
+  return Object.values(acc);
+}
 const router = express.Router();
 
 // ── DEATH-BASED REEQUIP (killboard integration) ─────────────────────────────
@@ -212,6 +231,8 @@ router.get('/admin/shopping-list', requireAdmin, async (req, res) => {
     ...g,
     type: Object.entries(types).sort((a, b) => b[1] - a[1])[0][0], // icono: la variante más pedida
     name: names.get(g.base) || g.base,
+    materials: materialsFor(g.base, types) || [],
+    noRecipe: !RECIPES.recipes[g.base],
   }));
   const SLOT_ORDER = ['Head', 'Armor', 'Shoes', 'MainHand', 'OffHand'];
   list.sort((a, b) => SLOT_ORDER.indexOf(a.slot) - SLOT_ORDER.indexOf(b.slot) || b.count - a.count || a.name.localeCompare(b.name));
@@ -223,6 +244,12 @@ router.get('/admin/shopping-list', requireAdmin, async (req, res) => {
   res.json({
     items: list,
     totalItems: list.reduce((s, g) => s + g.count, 0),
+    materials: Object.values(list.flatMap(g => g.materials).reduce((acc, m) => {
+      const t = acc[m.id] ||= { id: m.id, name: m.name, artifact: !!m.artifact, total: 0 };
+      t.total += m.total;
+      return acc;
+    }, {})).sort((a, b) => a.artifact - b.artifact || b.total - a.total),
+    missingRecipes: list.filter(g => g.noRecipe).map(g => g.name),
     requests: requests.map(({ death_event, ...r }) => ({
       ...r, killer: death_event?.Killer?.Name || null, died_at: death_event?.TimeStamp || null,
       chest: chestOf(r.albion_character || r.username),

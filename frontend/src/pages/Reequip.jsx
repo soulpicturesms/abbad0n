@@ -173,6 +173,20 @@ function DeathRequestModal({ request, onSave, onClose }) {
 }
 
 // ── Admin: lista de compras ─────────────────────────────────────────────────
+// Material de crafteo: "216 Cuero" (artefactos en dorado)
+function MatChip({ m, big }) {
+  const art = m.artifact;
+  return (
+    <span title={art ? 'Artefacto' : 'Material'} style={{
+      display: 'inline-flex', alignItems: 'baseline', gap: 5, padding: big ? '5px 10px' : '3px 8px', borderRadius: 6, whiteSpace: 'nowrap',
+      background: art ? 'rgba(245,197,66,0.10)' : 'rgba(0,212,255,0.07)', border: `1px solid ${art ? '#f5c54255' : '#00d4ff33'}`,
+      fontSize: big ? '0.88rem' : '0.78rem', color: art ? '#f5d77a' : '#cfe9f5',
+    }}>
+      <b style={{ fontFamily: 'Rajdhani', fontSize: big ? '1.05rem' : '0.95rem', color: art ? '#f5c542' : '#00d4ff' }}>{m.total}</b>{m.name}
+    </span>
+  );
+}
+
 function ShoppingList({ onChanged }) {
   const [data, setData]       = useState(null);
   const [loading, setLoading] = useState(true);
@@ -209,9 +223,12 @@ function ShoppingList({ onChanged }) {
   };
 
   const copyList = async () => {
+    const mats = g => (g.materials || []).map(m => `${m.total} ${m.name}`).join(' + ');
     const text = sections().map(([slot, gs]) =>
-      `${SLOT_TITLE[slot] || slot} (${gs.reduce((s, g) => s + g.count, 0)})\n` + gs.map(g => `${g.count}x ${g.name}`).join('\n')
-    ).join('\n\n') + `\n\nTOTAL: ${data.totalItems}`;
+      `${SLOT_TITLE[slot] || slot} (${gs.reduce((s, g) => s + g.count, 0)})\n` +
+      gs.map(g => `${g.count}x ${g.name}${g.materials?.length ? ` → ${mats(g)}` : ''}`).join('\n')
+    ).join('\n\n') + `\n\nTOTAL: ${data.totalItems}` +
+    (data.materials?.length ? '\n\nMATERIALES TOTALES\n' + data.materials.map(m => `${m.total} ${m.name}${m.artifact ? ' (artefacto)' : ''}`).join('\n') : '');
     try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* sin portapapeles */ }
   };
 
@@ -231,6 +248,30 @@ function ShoppingList({ onChanged }) {
           <button className="btn btn-secondary btn-sm" onClick={load}>↻</button>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {data.materials?.length > 0 && (() => {
+            const open = !!openSlots.__mats;
+            return (
+              <div>
+                <button type="button" onClick={() => setOpenSlots(o => ({ ...o, __mats: !o.__mats }))}
+                  style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 8, cursor: 'pointer',
+                    background: open ? '#1d1708' : '#0a0a16', border: `1px solid ${open ? '#f5c54277' : '#3a3018'}`, color: '#e0e0f0', textAlign: 'left' }}>
+                  <span style={{ color: '#f5c542', width: 14 }}>{open ? '▼' : '▶'}</span>
+                  <span style={{ fontFamily: 'Rajdhani', fontWeight: 700, fontSize: '1.05rem', letterSpacing: 1 }}>🔨 MATERIALES TOTALES PARA CRAFTEAR</span>
+                  <span style={{ marginLeft: 'auto', fontFamily: 'Rajdhani', fontWeight: 700, color: '#f5c542' }}>
+                    {data.materials.filter(m => m.artifact).reduce((s, m) => s + m.total, 0)} artefactos
+                  </span>
+                </button>
+                {open && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6, paddingLeft: 10 }}>
+                    {data.materials.map(m => <MatChip key={m.id} m={m} big />)}
+                    {data.missingRecipes?.length > 0 && (
+                      <div style={{ flexBasis: '100%', fontSize: '0.75rem', color: '#ff8866' }}>Sin receta (revisar a mano): {data.missingRecipes.join(', ')}</div>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
           {sections().map(([slot, gs]) => {
             const open = !!openSlots[slot];
             return (
@@ -254,6 +295,11 @@ function ShoppingList({ onChanged }) {
                           <div style={{ color: '#e0e0f0', fontSize: '0.9rem' }}>{g.name}</div>
                           <div style={{ fontSize: '0.72rem', color: '#5a5a7a' }}>{SLOT_LABEL[g.slot] || g.slot} · para {g.players.join(', ')}</div>
                         </div>
+                        {g.materials?.length > 0 && (
+                          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 4, flexShrink: 0, maxWidth: '45%' }}>
+                            {g.materials.map(m => <MatChip key={m.id} m={m} />)}
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
