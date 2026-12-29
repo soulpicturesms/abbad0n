@@ -11,6 +11,7 @@ import Register from './pages/Register';
 import Members from './pages/Members';
 import Builds from './pages/Builds';
 import Reequip from './pages/Reequip';
+import Crafters from './pages/Crafters';
 import Admin from './pages/Admin';
 import Profile from './pages/Profile';
 import Killboard from './pages/Killboard';
@@ -62,6 +63,7 @@ function AppRoutes() {
         <Route path="/register" element={<Register />} />
         <Route path="/members" element={<Members />} />
         <Route path="/builds" element={<Builds />} />
+        <Route path="/crafters" element={<Crafters />} />
         <Route path="/reequip" element={<ProtectedRoute><Reequip /></ProtectedRoute>} />
         <Route path="/admin" element={<ProtectedRoute adminOnly><Admin /></ProtectedRoute>} />
         <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
