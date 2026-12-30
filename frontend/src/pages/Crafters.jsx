@@ -34,10 +34,14 @@ function returnRate({ cityBonus, focus, daily }) {
 
 // Recorre los tiers de menor a mayor. Con `chain`, lo que refinás en un tier queda disponible
 // para el siguiente (ej: el cuero T5 de tus pieles T5 se usa para el T6); sin `chain`, solo cuenta lo que ya tenías.
-function plan(mat, raw, owned, R, chain) {
+function plan(mat, raw, owned, R, chain, margin = 0) {
   const pool = {};           // refinado disponible por tier/encantamiento
   for (const [k, v] of Object.entries(owned)) if (v > 0) pool[k] = v;
   const steps = [], buy = {}, produced = [];
+  // libro por refinado: ya tenías / refinás / comprás / se usa para el siguiente tier
+  const ledger = {};
+  const L = k => (ledger[k] ||= { owned: owned[k] || 0, made: 0, bought: 0, used: 0 });
+  for (const k of Object.keys(owned)) if (owned[k] > 0) L(k);
   const keep = 1 - R;
   for (const t of TIERS) {
     for (const e of enchantsFor(mat, t)) {
@@ -51,81 +55,56 @@ function plan(mat, raw, owned, R, chain) {
         const need = Math.ceil(crafts * per * keep - 1e-9);
         const avail = pool[key(pt, pe)] || 0, use = Math.min(avail, need);
         pool[key(pt, pe)] = avail - use;
-        if (need > use) buy[key(pt, pe)] = (buy[key(pt, pe)] || 0) + need - use;
-        prev = { t: pt, e: pe, need, use, toBuy: need - use, per };
+        // la devolución es al azar: si hay que comprar, se agrega un margen para no quedar corto
+        const toBuy = need > use ? Math.ceil(need - use + need * margin) : 0;
+        if (toBuy) buy[key(pt, pe)] = (buy[key(pt, pe)] || 0) + toBuy;
+        L(key(pt, pe)).used += need; L(key(pt, pe)).bought += toBuy;
+        prev = { t: pt, e: pe, need, use, toBuy, per };
       }
       const outE = mat.stone ? 0 : e;
+      L(key(t, outE)).made += crafts;
       if (chain) pool[key(t, outE)] = (pool[key(t, outE)] || 0) + crafts;
       else produced.push([key(t, outE), crafts]);
       steps.push({ t, e, have, crafts, prev, outE, leftover: Math.max(0, have - crafts * RAW_COST[t] * keep) });
     }
   }
   for (const [k, n] of produced) pool[k] = (pool[k] || 0) + n;
-  return { steps, buy, pool };
+  const rows = Object.entries(ledger).map(([k, v]) => {
+    const [t, e] = k.split('.').map(Number);
+    return { t, e, ...v, left: v.owned + v.made + v.bought - v.used };
+  }).sort((a, b) => b.t - a.t || a.e - b.e);
+  return { steps, buy, pool, rows };
 }
 
-const STORE = 'abbad0n_crafters_v1';
+// Íconos y grillas fuera del componente: si se definen adentro, React los recrea en cada tecla
+// y el input pierde el foco después de cada dígito.
+function Icon({ c, size = 30 }) {
+  return <img src={`${RENDER}/${c}.png?size=64`} alt="" style={{ width: size, height: size, objectFit: 'contain', flexShrink: 0 }} onError={e => { e.target.style.visibility = 'hidden'; }} />;
+}
 
-export default function Crafters() {
-  const saved = useMemo(() => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } }, []);
-  const [matKey, setMatKey]   = useState(saved.matKey || 'leather');
-  const [cityBonus, setCity]  = useState(saved.cityBonus ?? true);
-  const [focus, setFocus]     = useState(saved.focus ?? false);
-  const [daily, setDaily]     = useState(saved.daily ?? 0);
-  const [chain, setChain]     = useState(saved.chain ?? true);
-  const [data, setData]       = useState(saved.data || {}); // { matKey: { raw: {}, owned: {} } }
-
-  useEffect(() => {
-    localStorage.setItem(STORE, JSON.stringify({ matKey, cityBonus, focus, daily, chain, data }));
-  }, [matKey, cityBonus, focus, daily, chain, data]);
-
-  const mat = MATERIALS.find(m => m.key === matKey);
-  const raw = data[matKey]?.raw || {};
-  const owned = data[matKey]?.owned || {};
-  const R = returnRate({ cityBonus, focus, daily });
-
-  const setVal = (kind, k, v) => {
-    const n = Math.max(0, Math.floor(Number(String(v).replace(/\D/g, '')) || 0));
-    setData(d => ({ ...d, [matKey]: { raw: {}, owned: {}, ...d[matKey], [kind]: { ...(d[matKey]?.[kind] || {}), [k]: n } } }));
-  };
-  const clearMat = () => { if (confirm(`¿Borrar todo lo cargado de ${mat.rawName.toLowerCase()} / ${mat.refName.toLowerCase()}?`)) setData(d => ({ ...d, [matKey]: { raw: {}, owned: {} } })); };
-
-  const result = useMemo(() => plan(mat, raw, owned, R, chain), [mat, raw, owned, R, chain]);
-
-  const buyList = Object.entries(result.buy).map(([k, n]) => { const [t, e] = k.split('.').map(Number); return { t, e, n }; })
-    .sort((a, b) => a.t - b.t || a.e - b.e);
-  const finalList = Object.entries(result.pool).filter(([, n]) => n > 0)
-    .map(([k, n]) => { const [t, e] = k.split('.').map(Number); return { t, e, n }; })
-    .sort((a, b) => b.t - a.t || b.e - a.e);
-
-  const copyBuy = async () => {
-    const txt = `Comprar para refinar ${mat.refName} (retorno ${(R * 100).toFixed(1)}%):\n` +
-      (buyList.length ? buyList.map(b => `${fmt(b.n)}x ${mat.refName} ${label(b.t, b.e)}`).join('\n') : 'Nada, ya tenés todo.');
-    try { await navigator.clipboard.writeText(txt); } catch { /* sin portapapeles */ }
-  };
-
-  const Icon = ({ c, size = 30 }) => <img src={`${RENDER}/${c}.png?size=64`} alt="" style={{ width: size, height: size, objectFit: 'contain', flexShrink: 0 }} onError={e => { e.target.style.visibility = 'hidden'; }} />;
-
-  const Grid = ({ kind, base, title, values }) => (
+function Grid({ mat, kind, base, title, values, onChange }) {
+  const cols = [0, 1, 2, 3, 4].filter(e => !(mat.stone && e === 4));
+  return (
     <div className="card" style={{ padding: 16 }}>
       <div className="card-title" style={{ marginBottom: 10 }}>{title}</div>
       <div style={{ overflowX: 'auto' }}>
         <table style={{ borderCollapse: 'separate', borderSpacing: 3, width: '100%', tableLayout: 'fixed', minWidth: 400 }}>
-          <thead><tr><th style={{ width: 30 }} />{[0, 1, 2, 3, 4].filter(e => !(mat.stone && e === 4)).map(e => <th key={e} style={{ color: '#7f9ab5', fontFamily: 'Rajdhani', fontSize: '0.85rem' }}>{e ? `.${e}` : 'Normal'}</th>)}</tr></thead>
+          <thead><tr><th style={{ width: 30 }} />{cols.map(e => <th key={e} style={{ color: '#7f9ab5', fontFamily: 'Rajdhani', fontSize: '0.85rem' }}>{e ? `.${e}` : 'Normal'}</th>)}</tr></thead>
           <tbody>
             {TIERS.map(t => (
               <tr key={t}>
                 <td style={{ fontFamily: 'Rajdhani', fontWeight: 700, color: '#00d4ff', paddingRight: 6 }}>T{t}</td>
-                {[0, 1, 2, 3, 4].filter(e => !(mat.stone && e === 4)).map(e => {
+                {cols.map(e => {
                   // la piedra encantada se refina a bloque normal: no hay bloque .1/.2/.3
                   const exists = enchantsFor(mat, t).includes(e) && !(kind === 'owned' && mat.stone && e > 0);
+                  const k = key(t, e);
                   return (
                     <td key={e}>
                       {exists ? (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 2, minWidth: 0, background: '#0a0a16', border: `1px solid ${values[key(t, e)] ? '#00d4ff55' : '#1e1e30'}`, borderRadius: 6, padding: '2px 4px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 2, minWidth: 0, background: '#0a0a16', border: `1px solid ${values[k] ? '#00d4ff55' : '#1e1e30'}`, borderRadius: 6, padding: '2px 4px' }}>
                           <Icon c={code(base, t, e)} size={22} />
-                          <input inputMode="numeric" value={values[key(t, e)] || ''} placeholder="0"
-                            onChange={ev => setVal(kind, key(t, e), ev.target.value)}
+                          <input inputMode="numeric" value={values[k] || ''} placeholder="0" aria-label={`${title} ${label(t, e)}`}
+                            onChange={ev => onChange(kind, k, ev.target.value)} onFocus={ev => ev.target.select()}
                             style={{ width: '100%', minWidth: 0, background: 'transparent', border: 'none', color: '#e0e0f0', fontFamily: 'Rajdhani', fontWeight: 700, fontSize: '0.95rem', outline: 'none' }} />
                         </div>
                       ) : <div style={{ textAlign: 'center', color: '#2a2a40' }}>—</div>}
@@ -139,6 +118,46 @@ export default function Crafters() {
       </div>
     </div>
   );
+}
+
+const STORE = 'abbad0n_crafters_v1';
+
+export default function Crafters() {
+  const saved = useMemo(() => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } }, []);
+  const [matKey, setMatKey]   = useState(saved.matKey || 'leather');
+  const [cityBonus, setCity]  = useState(saved.cityBonus ?? true);
+  const [focus, setFocus]     = useState(saved.focus ?? false);
+  const [daily, setDaily]     = useState(saved.daily ?? 0);
+  const [chain, setChain]     = useState(saved.chain ?? true);
+  const [margin, setMargin]   = useState(saved.margin ?? 5);
+  const [data, setData]       = useState(saved.data || {}); // { matKey: { raw: {}, owned: {} } }
+
+  useEffect(() => {
+    localStorage.setItem(STORE, JSON.stringify({ matKey, cityBonus, focus, daily, chain, margin, data }));
+  }, [matKey, cityBonus, focus, daily, chain, margin, data]);
+
+  const mat = MATERIALS.find(m => m.key === matKey);
+  const raw = data[matKey]?.raw || {};
+  const owned = data[matKey]?.owned || {};
+  const R = returnRate({ cityBonus, focus, daily });
+
+  const setVal = (kind, k, v) => {
+    const n = Math.max(0, Math.floor(Number(String(v).replace(/\D/g, '')) || 0));
+    setData(d => ({ ...d, [matKey]: { raw: {}, owned: {}, ...d[matKey], [kind]: { ...(d[matKey]?.[kind] || {}), [k]: n } } }));
+  };
+  const clearMat = () => { if (confirm(`¿Borrar todo lo cargado de ${mat.rawName.toLowerCase()} / ${mat.refName.toLowerCase()}?`)) setData(d => ({ ...d, [matKey]: { raw: {}, owned: {} } })); };
+
+  const result = useMemo(() => plan(mat, raw, owned, R, chain, margin / 100), [mat, raw, owned, R, chain, margin]);
+
+  const buyList = Object.entries(result.buy).map(([k, n]) => { const [t, e] = k.split('.').map(Number); return { t, e, n }; })
+    .sort((a, b) => a.t - b.t || a.e - b.e);
+  const finalList = result.rows.filter(r => r.left > 0).map(r => ({ t: r.t, e: r.e, n: r.left }));
+
+  const copyBuy = async () => {
+    const txt = `Comprar para refinar ${mat.refName} (retorno ${(R * 100).toFixed(1)}%):\n` +
+      (buyList.length ? buyList.map(b => `${fmt(b.n)}x ${mat.refName} ${label(b.t, b.e)}`).join('\n') : 'Nada, ya tenés todo.');
+    try { await navigator.clipboard.writeText(txt); } catch { /* sin portapapeles */ }
+  };
 
   const opt = (on, txt, onClick, color = '#00d4ff') => (
     <button type="button" onClick={onClick} style={{ padding: '8px 14px', borderRadius: 8, cursor: 'pointer', fontWeight: 600, fontSize: '0.85rem',
@@ -180,6 +199,12 @@ export default function Crafters() {
                 onChange={e => setDaily(Math.min(100, Number(e.target.value.replace(/\D/g, '')) || 0))} style={{ width: 80, padding: '6px 8px' }} />
             </div>
           </div>
+          <div>
+            <div style={{ fontSize: '0.75rem', color: '#7f9ab5', marginBottom: 6 }}>MARGEN AL COMPRAR</div>
+            <div style={{ display: 'flex', gap: 6 }}>
+              {[0, 5, 10].map(m => opt(Number(margin) === m, m ? `+${m}%` : 'Justo', () => setMargin(m), '#ff8a50'))}
+            </div>
+          </div>
           <div style={{ marginLeft: 'auto', textAlign: 'right' }}>
             <div style={{ fontSize: '0.75rem', color: '#7f9ab5' }}>RETORNO DE RECURSOS</div>
             <div style={{ fontFamily: 'Rajdhani', fontWeight: 700, fontSize: '2.2rem', color: '#00cc66', lineHeight: 1 }}>{(R * 100).toFixed(1)}%</div>
@@ -192,8 +217,8 @@ export default function Crafters() {
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(440px, 1fr))', gap: 20, marginBottom: 20 }}>
-        <Grid kind="raw" base={mat.raw} title={`🎒 ${mat.rawName} que tenés (bruto)`} values={raw} />
-        <Grid kind="owned" base={mat.ref} title={`📦 ${mat.refName} que ya tenés`} values={owned} />
+        <Grid mat={mat} kind="raw" base={mat.raw} title={`🎒 ${mat.rawName} que tenés (bruto)`} values={raw} onChange={setVal} />
+        <Grid mat={mat} kind="owned" base={mat.ref} title={`📦 ${mat.refName} que ya tenés`} values={owned} onChange={setVal} />
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 20, marginBottom: 20 }}>
@@ -222,6 +247,36 @@ export default function Crafters() {
           )) : <div style={{ color: '#6a6a8a' }}>—</div>}
         </div>
       </div>
+
+      {result.rows.length > 0 && (
+        <div className="card" style={{ marginBottom: 20, overflowX: 'auto' }}>
+          <div className="card-title">📊 Resumen por {mat.refName.toLowerCase()}</div>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem', minWidth: 560 }}>
+            <thead>
+              <tr style={{ color: '#7f9ab5', fontFamily: 'Rajdhani', fontSize: '0.8rem', letterSpacing: 1, textAlign: 'right' }}>
+                <th style={{ textAlign: 'left', padding: '6px 8px' }}>{mat.refName.toUpperCase()}</th>
+                <th style={{ padding: '6px 8px' }}>YA TENÍAS</th><th style={{ padding: '6px 8px' }}>REFINÁS</th>
+                <th style={{ padding: '6px 8px' }}>COMPRÁS</th><th style={{ padding: '6px 8px' }}>SE USA PARA EL SIGUIENTE TIER</th>
+                <th style={{ padding: '6px 8px' }}>TE QUEDA</th>
+              </tr>
+            </thead>
+            <tbody>
+              {result.rows.map(r => (
+                <tr key={key(r.t, r.e)} style={{ borderTop: '1px solid #1e1e30', textAlign: 'right', fontFamily: 'Rajdhani', fontWeight: 600, fontSize: '1.05rem' }}>
+                  <td style={{ textAlign: 'left', padding: '6px 8px' }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><Icon c={code(mat.ref, r.t, r.e)} size={28} />{mat.refName} {label(r.t, r.e)}</span>
+                  </td>
+                  <td style={{ padding: '6px 8px', color: r.owned ? '#e0e0f0' : '#3a3a55' }}>{fmt(r.owned)}</td>
+                  <td style={{ padding: '6px 8px', color: r.made ? '#00d4ff' : '#3a3a55' }}>{r.made ? `~${fmt(r.made)}` : 0}</td>
+                  <td style={{ padding: '6px 8px', color: r.bought ? '#f5c542' : '#3a3a55' }}>{fmt(r.bought)}</td>
+                  <td style={{ padding: '6px 8px', color: r.used ? '#ff8a50' : '#3a3a55' }}>{r.used ? `−${fmt(r.used)}` : 0}</td>
+                  <td style={{ padding: '6px 8px', color: r.left ? '#00cc66' : '#3a3a55' }}>{fmt(r.left)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {result.steps.length > 0 && (
         <div className="card" style={{ marginBottom: 20 }}>
@@ -258,7 +313,8 @@ export default function Crafters() {
         <div style={{ flex: 1, minWidth: 260, fontSize: '0.78rem', color: '#6a6a8a', lineHeight: 1.5 }}>
           Retorno = 1 − 1/(1 + bono). Bono base de ciudad 18%, ciudad especializada +40%, foco +59% y el bono del día que elijas.
           Ciudades con bono: cuero Martlock · tela Lymhurst · tablas Fort Sterling · lingotes Thetford · piedra Bridgewatch.
-          Los números son el promedio esperado, el juego devuelve recursos al azar, así que puede variar un poco (±1–2%).
+          Los números son el promedio esperado: el juego devuelve recursos al azar, así que lo que refinás puede variar ±3–5% (más en lotes chicos).
+          Por eso el margen al comprar (+5% recomendado) te evita quedarte corto del tier anterior. "Te queda" es lo que sobra después de usar parte para el tier siguiente.
           Lo que cargás queda guardado en este navegador.
         </div>
       </div>
