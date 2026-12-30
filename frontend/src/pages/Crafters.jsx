@@ -151,7 +151,7 @@ export default function Crafters() {
 
   const buyList = Object.entries(result.buy).map(([k, n]) => { const [t, e] = k.split('.').map(Number); return { t, e, n }; })
     .sort((a, b) => a.t - b.t || a.e - b.e);
-  const finalList = result.rows.filter(r => r.left > 0).map(r => ({ t: r.t, e: r.e, n: r.left }));
+  const finalList = result.rows.filter(r => r.left > 0 || r.made > 0).map(r => ({ ...r, n: r.left }));
 
   const copyBuy = async () => {
     const txt = `Comprar para refinar ${mat.refName} (retorno ${(R * 100).toFixed(1)}%):\n` +
@@ -237,12 +237,21 @@ export default function Crafters() {
             )) : <div style={{ color: '#00cc66' }}>✅ No tenés que comprar nada, te alcanza con lo que tenés.</div>}
         </div>
         <div className="card">
-          <div className="card-title">🏁 Al final vas a tener</div>
+          <div className="card-title">🏁 Al final te queda</div>
+          <div style={{ fontSize: '0.75rem', color: '#6a6a8a', marginTop: -6, marginBottom: 6 }}>Lo que sobra después de usar parte para refinar el tier siguiente.</div>
           {finalList.length ? finalList.map(f => (
             <div key={key(f.t, f.e)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 0' }}>
               <Icon c={code(mat.ref, f.t, f.e)} size={36} />
               <span style={{ fontFamily: 'Rajdhani', fontWeight: 700, fontSize: '1.4rem', color: '#00d4ff' }}>~{fmt(f.n)}</span>
               <span>{mat.refName} {label(f.t, f.e)}</span>
+              {(f.made > 0 || f.used > 0) && (
+                <span style={{ marginLeft: 'auto', fontSize: '0.78rem', color: '#7f9ab5', textAlign: 'right' }}>
+                  {f.made > 0 && <>refinás ~{fmt(f.made)}</>}
+                  {f.owned > 0 && <>{f.made > 0 ? ' + ' : ''}tenías {fmt(f.owned)}</>}
+                  {f.bought > 0 && <> + comprás {fmt(f.bought)}</>}
+                  {f.used > 0 && <> − <span style={{ color: '#ff8a50' }}>{fmt(f.used)} para T{f.t + 1}{f.e && !mat.stone ? `.${f.e}` : ''}</span></>}
+                </span>
+              )}
             </div>
           )) : <div style={{ color: '#6a6a8a' }}>—</div>}
         </div>
